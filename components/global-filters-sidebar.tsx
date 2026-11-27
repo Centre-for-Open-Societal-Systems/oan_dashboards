@@ -28,7 +28,7 @@ interface RecordStatus { status: string; count: number; }
 
 interface FarmerType { farmer_type: string; count: number; }
 
-export type DashboardType = "registries" | "catalogs" | "a2c" | "devops"
+export type DashboardType = "registries" | "catalogs" | "a2c" | "devops" | "market"
 
 interface GlobalFiltersSidebarProps {
   filters: {
@@ -453,7 +453,9 @@ export function GlobalFiltersSidebar({
   const hiddenFilterNote =
     dashboardType === "catalogs"
       ? "Catalogues show national reference data, so the filters do not apply."
-      : "DevOps monitors the platform estate, so the filters do not apply."
+      : dashboardType === "market"
+        ? "Market prices are reported per market, so the registry filters do not apply."
+        : "DevOps monitors the platform estate, so the filters do not apply."
 
   return (
     <div className="h-screen flex flex-col bg-transparent">
@@ -468,6 +470,7 @@ export function GlobalFiltersSidebar({
             <SelectItem value="catalogs">Catalogs</SelectItem>
             <SelectItem value="a2c">A2C - Access to Credit</SelectItem>
             <SelectItem value="devops">DevOps</SelectItem>
+            <SelectItem value="market">Market Prices</SelectItem>
           </SelectContent>
         </Select>
       </div>

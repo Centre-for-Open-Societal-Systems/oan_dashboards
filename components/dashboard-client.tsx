@@ -46,6 +46,7 @@ export default function DashboardClient({
   const isCatalogs = dashboardType === 'catalogs'
   const isA2C = dashboardType === 'a2c'
   const isDevOps = dashboardType === 'devops'
+  const isMarket = dashboardType === 'market'
   // Catalogues and DevOps ignore the filters entirely; A2C keeps its own set,
   // since it is scoped by lender and by its own location codes.
   const isRegistries = dashboardType === 'registries'
@@ -384,6 +385,8 @@ export default function DashboardClient({
                   ? captureElementById('dashboard-catalogs', 'catalogs')
                   : isA2C
                     ? captureElementById('dashboard-a2c', 'a2c-access-to-credit')
+                    : isMarket
+                      ? captureElementById('dashboard-market', 'market-prices')
                     : isDevOps
                       ? captureElementById('dashboard-devops', 'devops-infrastructure')
                       : registryView
@@ -441,6 +444,10 @@ export default function DashboardClient({
                 geoJsonData={geoJsonData}
                 onMapFilterChange={handleA2CMapFilterChange}
               />
+            </div>
+          ) : isMarket ? (
+            <div id="dashboard-market" className="h-full min-h-0">
+              <MarketPricesDashboard />
             </div>
           ) : isDevOps ? (
             <div id="dashboard-devops" className="h-full min-h-0">
@@ -503,6 +510,11 @@ const A2CDashboard = dynamic(
 
 const DevOpsDashboard = dynamic(
   () => import("@/components/devops-dashboard").then(mod => mod.DevOpsDashboard),
+  { ssr: false, loading: () => <TabSkeleton /> }
+)
+
+const MarketPricesDashboard = dynamic(
+  () => import("@/components/market-prices-dashboard").then(mod => mod.MarketPricesDashboard),
   { ssr: false, loading: () => <TabSkeleton /> }
 )
 
