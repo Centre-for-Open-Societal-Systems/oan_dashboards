@@ -1,0 +1,80 @@
+# OAN Dashboards. See docs/deployment.md.
+
+image:
+  repository: ""   # e.g. <account>.dkr.ecr.ap-south-1.amazonaws.com/eoan/oan_dashboards/oan-dashboards
+  tag: ""          # set by CI: <appVersion>-<branch>.<build>@sha256:<digest>
+  pullPolicy: IfNotPresent
+
+# ECR pull secret, created and refreshed by the release (a pre-install/
+# pre-upgrade hook Job, then a CronJob), so the namespace needs no setup and
+# the namespace's default ServiceAccount is left alone. The token comes from
+# the node's IAM role. The pod uses it automatically.
+ecrPullSecret:
+  enabled: true
+  name: oan-dashboards-ecr
+  registry: ""           # default: the host part of image.repository
+  schedule: "0 */8 * * *"
+  awsCliImage: amazon/aws-cli:2.36.43
+  kubectlImage: alpine/k8s:1.31.1
+
+# Further pull secrets for the image, as [{name: ...}].
+imagePullSecrets: []
+
+replicas: 1
+
+# Public aggregate services, as reachable from the pod. One entry per
+# service declared in server/dashboard-services.ts (key = its URL variable).
+dashboardServices:
+  # The A2C platform's base URL. Left empty, the Access to Credit dashboard is
+  # not offered; set it per environment.
+  A2C_DASHBOARD_API_URL: ""
+  # Path of the A2C charts under that URL. Empty means /api/v1/charts (Frappe
+  # directly); set /v1/charts when the URL is A2C's Kong gateway.
+  A2C_DASHBOARD_API_CHARTS_PATH: ""
+  # The grievance service's base URL. Left empty, the Grievance Redress
+  # dashboard is not offered; set it per environment.
+  GRIEVANCE_DASHBOARD_API_URL: ""
+
+# Seconds a dashboard service response is cached (and the warm-up interval).
+cacheTtlSeconds: 900
+
+# Extra environment variables, as NAME: value. Values may use templates.
+# Only services with configured URLs are offered. This application has no
+# database credentials or SQL fallback.
+env: {}
+envFrom: []
+
+# Secret holding the API keys the services' Kong gateways expect, one variable
+# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY). Created once
+# per cluster by an admin (deploy/k8s/service-keys-secret.example.yaml), since the
+# deploy role cannot update Secrets; mounted optionally, so it may not exist yet.
+serviceKeysSecret: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 768Mi
+
+service:
+  port: 80
+
+# Hostname routes through the Istio ingress gateway. TLS terminates at the
+# host's nginx, which forwards to the gateway on plain HTTP.
+ingress:
+  # Public hostname on this release's own Istio Gateway.
+  public:
+    enabled: false
+    host: ""             # e.g. oan-dashboard-development.oanstaging.com
+    gatewayName: public-oanstaging
+  # Private hostname on an existing gateway in this namespace (e.g. "internal"
+  # for *.<namespace>.openg2p.test), if one exists.
+  private:
+    enabled: false
+    host: ""
+    gateway: internal
+
+# Selector of the Istio ingress gateway pods.
+istioIngressSelector:
+  istio: ingressgateway
