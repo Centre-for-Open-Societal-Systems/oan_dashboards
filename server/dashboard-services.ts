@@ -17,6 +17,7 @@ import { LRUCache } from 'lru-cache'
 import type { ChartFilters } from '@/lib/chart-queries'
 import { generateCacheKey } from './cache'
 import { a2cAdapter } from './a2c-service'
+import { serviceTokens } from './service-token'
 
 type FilterName = keyof ChartFilters
 export type Rows = Record<string, unknown>[]
@@ -142,8 +143,7 @@ const createCache = () => new LRUCache<string, Rows, FetchContext>({
         throw new Error(`${service.urlEnv} is not set`)
       }
       const root = `${base}${chartsPath(service)}`
-      const headers = serviceHeaders(service)
-      const call: ServiceCall = (serviceChart, query) => fetchRows(root, serviceChart, query, headers)
+      const call: ServiceCall = (serviceChart, query) => fetchRows(service, root, serviceChart, query)
       return service.adapter
         ? await service.adapter.rows(chartName, filters, call)
         : await call(chartName, params)
@@ -156,16 +156,43 @@ const createCache = () => new LRUCache<string, Rows, FetchContext>({
   },
 })
 
+/**
+ * GET a chart URL with the service's API key and, when
+ * DASHBOARD_API_AUTH=client-credentials, this gateway's Keycloak token as a
+ * Bearer. A 401 drops the token and retries once with a fresh one (revoked, or
+ * keys rotated). Unset, only the API key (if any) is sent, as before.
+ */
+export async function fetchChart(service: DashboardService, url: string): Promise<Response> {
+  const tokens = serviceTokens(service.id)
+  const get = async () => {
+    const headers: Record<string, string> = { ...serviceHeaders(service) }
+    if (tokens) headers.Authorization = `Bearer ${await tokens.token()}`
+    return fetch(url, { cache: 'no-store', headers })
+  }
+  let res = await get()
+  if (res.status === 401 && tokens) {
+    tokens.invalidate()
+    res = await get()
+  }
+  return res
+}
+
+function authHint(status: number): string {
+  if (status === 401) return ' (credentials missing or rejected; for Keycloak tokens set DASHBOARD_API_AUTH=client-credentials)'
+  if (status === 403) return ' (the gateway client lacks the service role charts:read)'
+  return ''
+}
+
 async function fetchRows(
+  service: DashboardService,
   root: string,
   chartName: string,
-  params: Record<string, string>,
-  headers: Record<string, string> = {}
+  params: Record<string, string>
 ): Promise<Rows> {
   const query = new URLSearchParams(params).toString()
-  const res = await fetch(`${root}/${encodeURIComponent(chartName)}${query ? `?${query}` : ''}`, { cache: 'no-store', headers })
+  const res = await fetchChart(service, `${root}/${encodeURIComponent(chartName)}${query ? `?${query}` : ''}`)
   if (!res.ok) {
-    throw new Error(`${chartName} returned ${res.status}`)
+    throw new Error(`${chartName} returned ${res.status}${authHint(res.status)}`)
   }
   const body: unknown = await res.json()
   if (Array.isArray(body)) return body as Rows
