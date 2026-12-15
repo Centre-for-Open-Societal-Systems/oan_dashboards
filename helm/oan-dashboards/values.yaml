@@ -35,6 +35,23 @@ dashboardServices:
   # dashboard is not offered; set it per environment.
   GRIEVANCE_DASHBOARD_API_URL: ""
 
+# Master Data Service base URL: the only source of map boundaries
+# (MASTER_DATA_URL). In-cluster Service of the commons release.
+masterData:
+  url: http://commons-services-master-data-api.commons
+
+# Optional Keycloak client-credentials token on service calls, in addition to
+# any API key. Off by default. On: the gateway sends a token of its own Keycloak
+# client (create it with iam/keycloak-setup.mjs). The release only references
+# the Secret holding the client secret.
+dashboardApiAuth:
+  enabled: false
+  tokenUrl: ""          # .../realms/<realm>/protocol/openid-connect/token
+  clientId: oan-dashboards
+  clientSecret:
+    name: oan-dashboards-client
+    key: client-secret
+
 # Seconds a dashboard service response is cached (and the warm-up interval).
 cacheTtlSeconds: 900
 
