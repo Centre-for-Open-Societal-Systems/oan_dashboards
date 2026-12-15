@@ -14,7 +14,7 @@ and `/api/locations` routes are removed.
 `GET /api/config` advertises only configured A2C/Grievance services. `GET /api/health`
 is local liveness. `GET /api/charts?charts=<ids>&<filters>` returns per-chart rows,
 errors and a summary; `GET /api/charts/<id>` returns one chart. Public map endpoints
-remain under `/api/maps/*` for A2C.
+remain under `/api/maps/*` for A2C. `/api/maps/{regions,zones,woredas}` serve GeoJSON from Master Data (`MASTER_DATA_URL`); no geography is bundled in the image, and a level without polygons or an unreachable Master Data gives an empty FeatureCollection.
 
 The A2C adapter maps service location names to public boundary codes and sends
 provider/location filters to A2C. Grievance uses region and category filters.
