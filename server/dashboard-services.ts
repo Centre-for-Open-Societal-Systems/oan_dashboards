@@ -1,4 +1,4 @@
-// Public A2C and Grievance aggregate services. The BFF has no registry client
+// A2C and Grievance aggregate services. The BFF has no registry client
 // or database credentials; this catalog is the complete route allowlist.
 //
 // Every service implements the same contract:
@@ -9,13 +9,9 @@
 // filter values, a chart assembled from several of its own) declares an adapter
 // that translates in both directions.
 //
-// Service data is backed by reporting views refreshed on a schedule, so each
-// chart+filter combination is fetched at most once per TTL (default 15 min);
-// in between, and while a refresh is in flight or failing, the last good rows
-// are served.
-import { LRUCache } from 'lru-cache'
+// Each service caches and refreshes its own reporting views/rollups; the BFF
+// forwards the viewer's IAM bearer token directly without a shared row cache.
 import type { ChartFilters } from '@/lib/chart-queries'
-import { generateCacheKey } from './cache'
 import { a2cAdapter } from './a2c-service'
 
 type FilterName = keyof ChartFilters
@@ -106,27 +102,16 @@ const SERVICE_BY_CHART = new Map<string, DashboardService>(
   DASHBOARD_SERVICES.flatMap(service => service.charts.map(chart => [chart, service] as const))
 )
 
-export const DASHBOARD_CACHE_TTL_MS = Math.max(60, Number(process.env.DASHBOARD_CACHE_TTL_SECONDS) || 900) * 1000
-
-interface FetchContext {
-  service: DashboardService
-  chartName: string
-  filters: Partial<ChartFilters>
-  params: Record<string, string>
-}
-
-function serviceUrl(service: DashboardService): string | undefined {
-  const value = process.env[service.urlEnv]
-  return value ? value.replace(/\/$/, '') : undefined
-}
-
 const DEFAULT_CHARTS_PATH = '/api/v1/charts'
 
-// The key goes in a header only, is never logged, and never leaves the server
+// Credentials go in headers only, are never logged, and never leave the server
 // (no NEXT_PUBLIC_ prefix).
-function serviceHeaders(service: DashboardService): Record<string, string> {
+function serviceHeaders(service: DashboardService, token?: string): Record<string, string> {
+  const headers: Record<string, string> = {}
   const key = service.apiKeyEnv ? process.env[service.apiKeyEnv]?.trim() : undefined
-  return key ? { apikey: key } : {}
+  if (key) headers.apikey = key
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
 }
 
 export function serviceKeyHeaders(service: DashboardService) {
@@ -145,37 +130,10 @@ function chartsPath(service: DashboardService): string {
   return value.startsWith('/') ? value : `/${value}`
 }
 
-const createCache = () => new LRUCache<string, Rows, FetchContext>({
-  max: 1000,
-  ttl: DASHBOARD_CACHE_TTL_MS,
-  // Serve stale rows while the refresh runs, and keep them if it fails.
-  allowStale: true,
-  noDeleteOnStaleGet: true,
-  allowStaleOnFetchRejection: true,
-  allowStaleOnFetchAbort: true,
-  // Reads must not extend the TTL, or a popular key would never refresh.
-  updateAgeOnGet: false,
-  fetchMethod: async (_key, _stale, { context }) => {
-    const { service, chartName, filters, params } = context
-    try {
-      const base = serviceUrl(service)
-      if (!base) {
-        throw new Error(`${service.urlEnv} is not set`)
-      }
-      const root = `${base}${chartsPath(service)}`
-      const headers = serviceHeaders(service)
-      const call: ServiceCall = (serviceChart, query) => fetchRows(root, serviceChart, query, headers)
-      return service.adapter
-        ? await service.adapter.rows(chartName, filters, call)
-        : await call(chartName, params)
-    } catch (error) {
-      // Rethrown, not returned: a failure must never be cached as data. Logged
-      // here because a failed background refresh is otherwise silent.
-      console.warn(`[dashboard-services] ${service.id}/${chartName} refresh failed:`, error instanceof Error ? error.message : error)
-      throw error
-    }
-  },
-})
+function serviceUrl(service: DashboardService): string | undefined {
+  const value = process.env[service.urlEnv]
+  return value ? value.replace(/\/$/, '') : undefined
+}
 
 async function fetchRows(
   root: string,
@@ -195,18 +153,6 @@ async function fetchRows(
   throw new Error(`${chartName} returned no rows`)
 }
 
-// Next bundles instrumentation.ts (which warms the cache) separately from the
-// route handlers (which read it), so a module-level instance would exist twice.
-// Keep one per process on globalThis.
-const holder = globalThis as typeof globalThis & { __a2cGrievanceServiceCache?: ReturnType<typeof createCache> }
-const cache = (holder.__a2cGrievanceServiceCache ??= createCache())
-
-/** Whether the service with this id is declared and has its URL variable set. */
-export function serviceConfigured(id: string): boolean {
-  const service = DASHBOARD_SERVICES.find(s => s.id === id)
-  return service !== undefined && serviceUrl(service) !== undefined
-}
-
 /** The service that serves a chart, if any. Charts without one run local SQL. */
 export function serviceForChart(chartName: string): DashboardService | undefined {
   return SERVICE_BY_CHART.get(chartName)
@@ -221,38 +167,30 @@ function serviceParams(service: DashboardService, filters: Partial<ChartFilters>
   return params
 }
 
+/** Whether the service with this id is declared and has its URL variable set. */
+export function serviceConfigured(id: string): boolean {
+  const service = DASHBOARD_SERVICES.find(s => s.id === id)
+  return service !== undefined && serviceUrl(service) !== undefined
+}
+
 export async function getServiceChart(
   chartName: string,
   filters: Partial<ChartFilters>,
-  options: { forceRefresh?: boolean } = {}
+  token?: string
 ): Promise<Rows> {
   const service = serviceForChart(chartName)
   if (!service) {
     throw new Error(`No dashboard service serves ${chartName}`)
   }
+  const base = serviceUrl(service)
+  if (!base) {
+    throw new Error(`${service.urlEnv} is not set`)
+  }
+  const root = `${base}${chartsPath(service)}`
+  const headers = serviceHeaders(service, token)
   const params = serviceParams(service, filters)
-  const rows = await cache.fetch(generateCacheKey(`${service.id}:${chartName}`, params), {
-    context: { service, chartName, filters, params },
-    forceRefresh: options.forceRefresh ?? false,
-  })
-  if (rows === undefined) {
-    throw new Error(`No data for ${chartName}`)
-  }
-  return rows
-}
-
-// Refreshes the unfiltered view of every chart of every configured service,
-// which is what the dashboards open on, so first paint never waits on a service.
-export async function warmDashboardServices(): Promise<void> {
-  const configured = DASHBOARD_SERVICES.filter(service => {
-    if (serviceUrl(service)) return true
-    console.warn(`[dashboard-services] ${service.id}: ${service.urlEnv} is not set; its charts are unavailable`)
-    return false
-  })
-  const charts = configured.flatMap(service => service.charts)
-  const results = await Promise.allSettled(charts.map(chart => getServiceChart(chart, {}, { forceRefresh: true })))
-  const failed = results.filter(r => r.status === 'rejected').length
-  if (failed > 0) {
-    console.warn(`[dashboard-services] warm-up: ${failed}/${charts.length} charts failed; serving previous data where available`)
-  }
+  const call: ServiceCall = (serviceChart, query) => fetchRows(root, serviceChart, query, headers)
+  return service.adapter
+    ? await service.adapter.rows(chartName, filters, call)
+    : await call(chartName, params)
 }

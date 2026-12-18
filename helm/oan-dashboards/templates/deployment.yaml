@@ -58,6 +58,8 @@ spec:
             {{- end }}
             - name: DASHBOARD_CACHE_TTL_SECONDS
               value: {{ .Values.cacheTtlSeconds | quote }}
+            - name: MASTER_DATA_URL
+              value: {{ .Values.masterData.url | quote }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
               value: {{ tpl (toString $value) $ | quote }}

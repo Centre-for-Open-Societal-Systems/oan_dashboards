@@ -35,3 +35,9 @@ cookie domain, or the browser never sends it the session cookies.
 | DASHBOARD_PUBLIC_URL | Public URL of this app, where IAM returns the browser after login |
 | IAM_KEYCLOAK_ORIGIN | Optional. Login redirects are refused unless they go to this origin |
 | IAM_COOKIE_DOMAIN | Optional. IAM's cookie domain, used to clear the session cookies on sign-out when IAM cannot be reached |
+
+## Map boundaries
+
+| Variable | Meaning |
+| --- | --- |
+| `MASTER_DATA_URL` | Master Data base URL; `/api/maps/{regions,zones,woredas}` serve GeoJSON from its `/public/geography/levels/<level>/boundaries.geojson` (`MASTER_DATA_CACHE_SECONDS`, default 3600). A level without polygons, or Master Data being unreachable, gives an empty FeatureCollection |

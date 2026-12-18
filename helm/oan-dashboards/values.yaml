@@ -54,6 +54,11 @@ iam:
 # Default: https://<ingress.public.host>.
 publicUrl: ""
 
+# Master Data Service base URL: the only source of map boundaries
+# (MASTER_DATA_URL). In-cluster Service of the commons release.
+masterData:
+  url: http://commons-services-master-data-api.commons
+
 
 # Seconds a dashboard service response is cached (and the warm-up interval).
 cacheTtlSeconds: 900

@@ -9,9 +9,8 @@ const filtersFor = (query: Record<string, unknown>): ChartFilters => Object.from
   FILTERS.flatMap(key => typeof query[key] === "string" && query[key] && query[key] !== "all" ? [[key, query[key]]] : []),
 )
 
-/** The cache serves every viewer, so each request first asks the services whether this viewer may read them. */
-async function accessRefusal(request: Request, chartIds: string[], set: { status?: number | string }) {
-  const token = accessToken(request.headers.get("cookie")) ?? ""
+/** Ask the services whether this viewer may read them before fetching their charts. */
+async function accessRefusal(token: string, chartIds: string[], set: { status?: number | string }) {
   const services = [...new Set(chartIds.map(id => serviceForChart(id)))].filter(service => service !== undefined)
   for (const service of services) {
     const access = await serviceAccess(service, token)
@@ -46,11 +45,12 @@ export function createElysiaApp(prefix = "/api") {
         set.status = 404
         return { success: false, error: "Unknown chart" }
       }
-      const denied = await accessRefusal(request, ids, set)
+      const token = accessToken(request.headers.get("cookie")) ?? ""
+      const denied = await accessRefusal(token, ids, set)
       if (denied) return denied
       const filters = filtersFor(query)
       const results = await Promise.all(ids.map(async chartName => {
-        try { return [chartName, { success: true, data: await getServiceChart(chartName, filters), error: null }] as const }
+        try { return [chartName, { success: true, data: await getServiceChart(chartName, filters, token), error: null }] as const }
         catch (error) { return [chartName, { success: false, data: [], error: error instanceof Error ? error.message : "Chart unavailable" }] as const }
       }))
       const failed = results.filter(([, result]) => !result.success).length
@@ -61,9 +61,10 @@ export function createElysiaApp(prefix = "/api") {
         set.status = 404
         return { success: false, error: "Unknown chart" }
       }
-      const denied = await accessRefusal(request, [params.chartId], set)
+      const token = accessToken(request.headers.get("cookie")) ?? ""
+      const denied = await accessRefusal(token, [params.chartId], set)
       if (denied) return denied
-      try { return { chartName: params.chartId, success: true, data: await getServiceChart(params.chartId, filtersFor(query)), error: null } }
+      try { return { chartName: params.chartId, success: true, data: await getServiceChart(params.chartId, filtersFor(query), token), error: null } }
       catch (error) {
         set.status = 502
         return { success: false, error: error instanceof Error ? error.message : "Chart unavailable" }
