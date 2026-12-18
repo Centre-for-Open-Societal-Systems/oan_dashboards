@@ -17,3 +17,20 @@ and API keys through serviceKeysSecret. Old registry service variables and
 DATABASE_URL/FARMER_DATABASE_URL have no application consumer and cannot enable
 registry data access. Remove obsolete variables and Secret references during
 the reviewed deployment; never print their values.
+
+## Staff sign-in (IAM)
+
+Every page and API route needs a valid IAM session (`proxy.ts`). Which dashboards
+a user sees follows their IAM roles; the role group is managed in IAM, not here.
+Set these through the chart's `env` map. The app must be served under IAM's
+cookie domain, or the browser never sends it the session cookies.
+
+| Variable | Purpose |
+| --- | --- |
+| IAM_URL | Staff IAM API base URL, as the pod reaches it |
+| IAM_PROVIDER_ID | Staff login provider id in IAM |
+| DASHBOARD_PUBLIC_URL | Public URL of this app, where IAM returns the browser after login |
+| IAM_KEYCLOAK_ORIGIN | Optional. Login redirects are refused unless they go to this origin |
+| A2C_IAM_CLIENT_ID | Keycloak client of the A2C service; A2C is offered to users with any role on it |
+| GRIEVANCE_IAM_CLIENT_ID | Keycloak client of the grievance service; likewise for Grievance |
+| IAM_COOKIE_DOMAIN | Optional. IAM's cookie domain, used to clear the session cookies on sign-out when IAM cannot be reached |

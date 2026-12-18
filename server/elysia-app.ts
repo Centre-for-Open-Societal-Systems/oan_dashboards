@@ -1,5 +1,6 @@
 import { Elysia } from "elysia"
 import { DASHBOARD_SERVICES, getServiceChart, serviceConfigured, serviceForChart } from "./dashboard-services"
+import { dashboardsFor, getSession } from "@/lib/iam"
 import type { ChartFilters } from "@/lib/chart-queries"
 
 const FILTERS = ["provider", "region", "zone", "woreda", "kebele", "category"] as const
@@ -10,10 +11,16 @@ const filtersFor = (query: Record<string, unknown>): ChartFilters => Object.from
 export function createElysiaApp(prefix = "/api") {
   return new Elysia({ prefix })
     .get("/health", () => ({ status: "ok" }))
-    .get("/config", () => ({ dashboards: [
-      ...(serviceConfigured("a2c") ? ["a2c"] : []),
-      ...(serviceConfigured("grievance") ? ["grievance"] : []),
-    ] }))
+    // Offered to a user when the service is configured here and their IAM roles
+    // reach it. Hiding the rest is for the user's benefit; the services enforce access.
+    .get("/config", async ({ request }) => {
+      const session = await getSession(request.headers.get("cookie"))
+      const reachable = session.status === "ok" ? dashboardsFor(session.profile) : []
+      const configured = (["a2c", "grievance"] as const).filter(serviceConfigured)
+      const dashboards = configured.filter(id => reachable.includes(id))
+      // Tells "nothing is set up here" apart from "your account reaches none of it".
+      return { dashboards, ...(dashboards.length ? {} : { reason: configured.length ? "no-access" : "unconfigured" }) }
+    })
     .get("/charts", async ({ query, set }) => {
       const requested = String(query.charts || "").split(",").filter(Boolean)
       const ids = requested.length ? requested : DASHBOARD_SERVICES.filter(service => serviceConfigured(service.id)).flatMap(service => service.charts)

@@ -11,7 +11,7 @@ const A2CDashboard = dynamic(() => import("./a2c-dashboard").then(module => modu
 const GrievanceDashboard = dynamic(() => import("./grievance-dashboard").then(module => module.GrievanceDashboard), { ssr: false })
 
 export default function DashboardClient() {
-  const { dashboards } = useDeploymentConfig()
+  const { dashboards, reason } = useDeploymentConfig()
   const [selected, setSelected] = useState<DashboardType>("a2c")
   const dashboardType = dashboards.includes(selected) ? selected : dashboards[0]
   const [a2cFilters, setA2C] = useState(EMPTY_A2C_FILTERS)
@@ -19,10 +19,12 @@ export default function DashboardClient() {
   const { options: a2cOptions } = useA2CFilterOptions(dashboardType === "a2c")
   const { options: grievanceOptions } = useGrievanceFilterOptions(dashboardType === "grievance")
   return <main className="min-h-screen bg-slate-50 p-4 md:p-7">
-    <header className="mb-6"><h1 className="text-2xl font-bold text-slate-900">OAN Dashboards</h1>
-      <p className="text-sm text-slate-600">Access to Credit and Grievance Redress</p>
+    <header className="mb-6 flex items-start justify-between gap-4">
+      <div><h1 className="text-2xl font-bold text-slate-900">OAN Dashboards</h1>
+        <p className="text-sm text-slate-600">Access to Credit and Grievance Redress</p></div>
+      <form method="post" action="/api/auth/logout"><button type="submit" className="rounded-lg border bg-white px-3 py-2 text-sm">Sign out</button></form>
     </header>
-    {!dashboardType ? <p role="status">No dashboard service is configured for this environment.</p> :
+    {!dashboardType ? <p role="status">{reason === "no-access" ? "Your account does not have access to any dashboard. Ask an administrator to add you to the right role group, or sign out and use a different account." : "No dashboard service is configured for this environment."}</p> :
       <div className="flex flex-col items-start gap-5 md:flex-row">
         <GlobalFiltersSidebar dashboardType={dashboardType} availableDashboards={dashboards} onDashboardChange={setSelected}
           a2cFilters={a2cFilters} a2cOptions={a2cOptions} onA2CFilterChange={(key, value) => setA2C(previous => applyA2CFilterChange(previous, key, value))}

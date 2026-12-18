@@ -6,6 +6,8 @@ import type { DashboardType } from "@/components/global-filters-sidebar"
 /** What this deployment can serve (GET /api/config). */
 export interface DeploymentConfig {
   dashboards: DashboardType[]
+  /** Why `dashboards` is empty: no access for this user, or nothing configured. */
+  reason?: "no-access" | "unconfigured"
 }
 
 // Until the config arrives, assume the minimum every deployment serves.
