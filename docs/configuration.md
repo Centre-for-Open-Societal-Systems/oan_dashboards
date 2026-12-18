@@ -6,7 +6,7 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | Variable | Purpose |
 | --- | --- |
 | A2C_DASHBOARD_API_URL | A2C base URL; unset hides A2C |
-| A2C_DASHBOARD_API_CHARTS_PATH | Chart prefix, default /api/v1/charts; Kong may use /v1/charts |
+| A2C_DASHBOARD_API_CHARTS_PATH | Chart prefix, default /api/v1/charts; APISIX may use /v1/charts |
 | A2C_DASHBOARD_API_KEY | Optional gateway key, from a Secret |
 | GRIEVANCE_DASHBOARD_API_URL | Grievance base URL; unset hides Grievance |
 | GRIEVANCE_DASHBOARD_API_KEY | Optional gateway key, from a Secret |
@@ -17,3 +17,27 @@ and API keys through serviceKeysSecret. Old registry service variables and
 DATABASE_URL/FARMER_DATABASE_URL have no application consumer and cannot enable
 registry data access. Remove obsolete variables and Secret references during
 the reviewed deployment; never print their values.
+
+## Staff sign-in (IAM)
+
+Every page and API route needs a valid IAM session (`proxy.ts`). Which dashboards a
+user sees is decided by the services: the BFF asks each one, with the viewer's own
+bearer token, whether they may open it (a cheap chart: A2C `a2cFilterProviders`, Grievance
+`GET /charts`). A 200 shows the dashboard; a 401/403 hides it and refuses its charts.
+No role names or client ids are configured here; roles are managed in IAM.
+Set these through the chart's `env` map. The app must be served under IAM's
+cookie domain, or the browser never sends it the session cookies.
+
+| Variable | Purpose |
+| --- | --- |
+| IAM_URL | Staff IAM API base URL, as the pod reaches it |
+| IAM_PROVIDER_ID | Staff login provider id in IAM |
+| DASHBOARD_PUBLIC_URL | Public URL of this app, where IAM returns the browser after login |
+| IAM_KEYCLOAK_ORIGIN | Optional. Login redirects are refused unless they go to this origin |
+| IAM_COOKIE_DOMAIN | Optional. IAM's cookie domain, used to clear the session cookies on sign-out when IAM cannot be reached |
+
+## Map boundaries
+
+| Variable | Meaning |
+| --- | --- |
+| `MASTER_DATA_URL` | Master Data base URL; `/api/maps/{regions,zones,woredas}` serve GeoJSON from its `/public/geography/levels/<level>/boundaries.geojson` (`MASTER_DATA_CACHE_SECONDS`, default 3600). A level without polygons, or Master Data being unreachable, gives an empty FeatureCollection |

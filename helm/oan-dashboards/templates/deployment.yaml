@@ -42,8 +42,24 @@ spec:
             - name: {{ $name }}
               value: {{ tpl (toString $url) $ | quote }}
             {{- end }}
+            - name: IAM_URL
+              value: {{ required "iam.url is required: every page needs an IAM session" .Values.iam.url | quote }}
+            - name: IAM_PROVIDER_ID
+              value: {{ required "iam.loginProviderId is required" .Values.iam.loginProviderId | toString | quote }}
+            - name: DASHBOARD_PUBLIC_URL
+              value: {{ required "publicUrl or ingress.public.host is required" (.Values.publicUrl | default (ternary (printf "https://%s" .Values.ingress.public.host) "" (and .Values.ingress.public.enabled (ne .Values.ingress.public.host "")))) | quote }}
+            {{- with .Values.iam.cookieDomain }}
+            - name: IAM_COOKIE_DOMAIN
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.iam.keycloakOrigin }}
+            - name: IAM_KEYCLOAK_ORIGIN
+              value: {{ . | quote }}
+            {{- end }}
             - name: DASHBOARD_CACHE_TTL_SECONDS
               value: {{ .Values.cacheTtlSeconds | quote }}
+            - name: MASTER_DATA_URL
+              value: {{ .Values.masterData.url | quote }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
               value: {{ tpl (toString $value) $ | quote }}

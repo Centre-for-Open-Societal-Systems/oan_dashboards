@@ -131,9 +131,9 @@ pipeline {
             agent { label 'oan-ci-deploy' }
             environment {
                 KUBECONFIG_CREDENTIAL = "${env.BRANCH_NAME == 'staging' ? 'staging-farmer-kubeconfig' : 'gen2-dev-kubeconfig'}"
-                PUBLIC_HOST           = "${env.BRANCH_NAME == 'staging' ? 'oan-dashboard.oanstaging.com' : 'oan-dashboard-development.oanstaging.com'}"
+                PUBLIC_HOST           = "${env.BRANCH_NAME == 'staging' ? 'oan-dashboard.oanstaging.com' : 'oan-dashboard.development.oanstaging.com'}"
                 // The A2C platform the Access to Credit dashboard reads (its public
-                // charts API), always through A2C's Kong gateway, never the backend
+                // charts API), always through A2C's APISIX gateway, never the backend
                 // host directly. The gateway exposes the REST API as /v1/..., hence
                 // the charts path. Empty hides that dashboard: staging has no A2C
                 // gateway reachable from its cluster yet.
@@ -189,27 +189,27 @@ pipeline {
                         withCredentials([file(credentialsId: env.KUBECONFIG_CREDENTIAL, variable: 'KUBECONFIG')]) {
                             sh """
                                 set -e
-                                # A2C is read only through its Kong gateway. Before deploying,
-                                # prove the configured URL is answered by Kong (Via: kong), not
+                                # A2C is read only through its APISIX gateway. Before deploying,
+                                # prove the configured URL is answered by APISIX (Server: APISIX), not
                                 # straight from the backend, and that the charts route is live:
                                 # 200, or 401/403 once the gateway enforces the dashboards' key
                                 # (this check holds no key; the smoke test below uses the real one).
                                 if [ -n "${A2C_DASHBOARD_API_URL}" ]; then
                                     echo "=== A2C gateway check ==="
                                     A2C_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${A2C_DASHBOARD_API_URL}${A2C_DASHBOARD_API_CHARTS_PATH}/a2cKpis")
-                                    echo "\$A2C_HEADERS" | grep -iE '^(HTTP/|via:)'
+                                    echo "\$A2C_HEADERS" | grep -iE '^(HTTP/|server:|via:)'
                                     echo "\$A2C_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (200|401|403)' || { echo "A2C charts did not answer at ${A2C_DASHBOARD_API_URL}${A2C_DASHBOARD_API_CHARTS_PATH}"; exit 1; }
-                                    echo "\$A2C_HEADERS" | grep -qiE '^via:.*kong' || { echo "${A2C_DASHBOARD_API_URL} does not go through Kong"; exit 1; }
+                                    echo "\$A2C_HEADERS" | grep -qiE '^server:.*apisix' || { echo "${A2C_DASHBOARD_API_URL} does not go through APISIX"; exit 1; }
                                 fi
                                 # The grievance charts must be live before a build that shows them
-                                # rolls: 200 from the service, or 401/403 from a Kong gateway that
+                                # rolls: 200 from the service, or 401/403 from a APISIX gateway that
                                 # enforces the dashboards' key (the smoke test proves the key).
                                 if [ -n "${GRIEVANCE_DASHBOARD_API_URL}" ]; then
                                     echo "=== Grievance charts check ==="
                                     GRV_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${GRIEVANCE_DASHBOARD_API_URL}/api/v1/charts/grvKpis")
-                                    echo "\$GRV_HEADERS" | grep -iE '^(HTTP/|via:)'
+                                    echo "\$GRV_HEADERS" | grep -iE '^(HTTP/|server:|via:)'
                                     if ! echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ 200'; then
-                                        echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (401|403)' && echo "\$GRV_HEADERS" | grep -qiE '^via:.*kong' \
+                                        echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (401|403)' && echo "\$GRV_HEADERS" | grep -qiE '^server:.*apisix' \
                                             || { echo "Grievance charts did not answer at ${GRIEVANCE_DASHBOARD_API_URL}/api/v1/charts"; exit 1; }
                                     fi
                                 fi
@@ -232,6 +232,11 @@ dashboardServices:
   A2C_DASHBOARD_API_CHARTS_PATH: "${A2C_DASHBOARD_API_CHARTS_PATH}"
   GRIEVANCE_DASHBOARD_API_URL: "${GRIEVANCE_DASHBOARD_API_URL}"
 serviceKeysSecret: oan-dashboards-service-keys
+iam:
+  url: https://staff-iam.qa.oanstaging.com
+  loginProviderId: "1"
+  cookieDomain: .qa.oanstaging.com
+  keycloakOrigin: https://keycloak.qa.oanstaging.com
 EOF
                                     helm upgrade --install ${HELM_RELEASE} ${HELM_CHART_DIR} -n ${HELM_NAMESPACE} \
                                         -f /tmp/values-oan-cicd-\${BUILD_NUMBER}.yaml --wait --timeout 10m
@@ -247,16 +252,11 @@ EOF
                                 echo "=== oan-dashboards smoke test ==="
                                 SVC=/api/v1/namespaces/${HELM_NAMESPACE}/services/${HELM_RELEASE}:http/proxy
                                 kubectl get --raw "\$SVC/api/health"; echo
-                                SMOKE_CHARTS=
-                                if [ -n "${A2C_DASHBOARD_API_URL}" ]; then SMOKE_CHARTS=a2cKpis,a2cFilterLocations; fi
-                                if [ -n "${GRIEVANCE_DASHBOARD_API_URL}" ]; then SMOKE_CHARTS=\${SMOKE_CHARTS:+\$SMOKE_CHARTS,}grvKpis,grvFilterRegions; fi
-                                CHARTS=\$(kubectl get --raw "\$SVC/api/charts?charts=\$SMOKE_CHARTS")
-                                echo "\$CHARTS" | grep -o '"summary":{[^}]*}'
-                                if ! echo "\$CHARTS" | grep -q '"failed":0'; then
-                                    echo "charts failed:"
-                                    echo "\$CHARTS" | grep -o '"chartName":"[^"]*","success":false[^}]*' || true
-                                    exit 1
-                                fi
+                                # Every route but /api/health needs an IAM session, which this
+                                # test has none of: prove the gate is on instead of loading charts.
+                                STATUS=\$(kubectl get --raw "\$SVC/api/charts" 2>&1 || true)
+                                echo "\$STATUS" | grep -q 'Not signed in' \
+                                    || { echo "Expected the IAM gate to answer 401 on /api/charts, got: \$STATUS"; exit 1; }
                                 echo "Deployed ${HELM_RELEASE} ${env.IMAGE_REF} -> https://${PUBLIC_HOST}"
                             """
                         }

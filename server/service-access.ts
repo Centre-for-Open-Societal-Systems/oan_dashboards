@@ -1,0 +1,37 @@
+// Whether a viewer may open a service's dashboard, asked of the service itself with the
+// viewer's own IAM token. The service answers from its own roles (200, or 401/403), so
+// the dashboards hold no role names or client ids. Answers are kept briefly per viewer
+// and service; a service that cannot be reached is not remembered.
+import { createHash } from 'node:crypto'
+import { accessProbeUrl, serviceKeyHeaders, type DashboardService } from './dashboard-services'
+
+export type Access = 'allowed' | 'denied' | 'unavailable'
+
+const TTL_MS = 60_000
+const MAX_CACHED = 1000
+const holder = globalThis as typeof globalThis & { __serviceAccess?: Map<string, { access: Access; until: number }> }
+const answers = (holder.__serviceAccess ??= new Map())
+
+export async function serviceAccess(service: DashboardService, token: string): Promise<Access> {
+  const key = `${service.id}:${createHash('sha256').update(token).digest('hex')}`
+  const cached = answers.get(key)
+  if (cached && cached.until > Date.now()) return cached.access
+
+  const url = accessProbeUrl(service)
+  if (!url) return 'unavailable'
+  try {
+    const response = await fetch(url, {
+      headers: { ...serviceKeyHeaders(service), Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    })
+    const access: Access = response.ok ? 'allowed' : response.status === 401 || response.status === 403 ? 'denied' : 'unavailable'
+    if (access !== 'unavailable') {
+      if (answers.size >= MAX_CACHED) answers.clear()
+      answers.set(key, { access, until: Date.now() + TTL_MS })
+    }
+    return access
+  } catch {
+    return 'unavailable'
+  }
+}

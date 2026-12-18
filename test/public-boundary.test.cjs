@@ -19,8 +19,13 @@ require.extensions['.ts'] = (mod, filename) => mod._compile(ts.transpileModule(f
 test('public BFF preserves aggregate services and rejects former registry entrypoints before upstream access', async () => {
   let calls = 0;
   const server = createServer((request, response) => {
-    calls++;
     response.setHeader('Content-Type', 'application/json');
+    // Master Data's public geography (the A2C adapter resolves names against it); not a dashboard service call.
+    if (request.url.startsWith('/public/geography/')) {
+      response.end(request.url.includes('/units') ? '{"total":0,"units":[]}' : '{"type":"FeatureCollection","features":[]}');
+      return;
+    }
+    calls++;
     response.end('[{"grievances":7}]');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -29,6 +34,7 @@ test('public BFF preserves aggregate services and rejects former registry entryp
   process.env.FARMER_REGISTRY_DASHBOARD_API_URL = base;
   process.env.CROPSOWN_REGISTRY_DASHBOARD_API_URL = base;
   process.env.LIVESTOCK_REGISTRY_DASHBOARD_API_URL = base;
+  process.env.MASTER_DATA_URL = base;
   delete process.env.A2C_DASHBOARD_API_URL;
   const { createElysiaApp } = require('../server/elysia-app.ts');
   const app = createElysiaApp('/api');
