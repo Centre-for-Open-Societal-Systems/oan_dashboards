@@ -80,7 +80,9 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'a2cFilterProviders', 'a2cFilterLocations',
     ],
     adapter: a2cAdapter,
-    accessRoute: chartsPath => `${chartsPath.replace(/\/charts$/, '')}/dashboard-access`,
+    // A chart route: it answers 200 to anyone while A2C's charts are public, and 401/403 to a
+    // viewer without the role once the service puts them under auth.
+    accessRoute: chartsPath => `${chartsPath}/a2cFilterProviders`,
   },
   {
     // Grievance redress, served by the grievance service from rollups it

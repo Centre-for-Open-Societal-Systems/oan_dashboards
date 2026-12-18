@@ -22,7 +22,7 @@ the reviewed deployment; never print their values.
 
 Every page and API route needs a valid IAM session (`proxy.ts`). Which dashboards a
 user sees is decided by the services: the BFF asks each one, with the viewer's own
-bearer token, whether they may open it (A2C `GET /v1/dashboard-access`, Grievance
+bearer token, whether they may open it (a cheap chart: A2C `a2cFilterProviders`, Grievance
 `GET /charts`). A 200 shows the dashboard; a 401/403 hides it and refuses its charts.
 No role names or client ids are configured here; roles are managed in IAM.
 Set these through the chart's `env` map. The app must be served under IAM's
