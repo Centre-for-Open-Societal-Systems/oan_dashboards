@@ -29,11 +29,37 @@ dashboardServices:
   # not offered; set it per environment.
   A2C_DASHBOARD_API_URL: ""
   # Path of the A2C charts under that URL. Empty means /api/v1/charts (Frappe
-  # directly); set /v1/charts when the URL is A2C's Kong gateway.
+  # directly); set /v1/charts when the URL is A2C's APISIX gateway.
   A2C_DASHBOARD_API_CHARTS_PATH: ""
   # The grievance service's base URL. Left empty, the Grievance Redress
   # dashboard is not offered; set it per environment.
   GRIEVANCE_DASHBOARD_API_URL: ""
+
+# Staff sign-in through the registry's IAM (staff portal API). The app must be
+# served under IAM's cookie domain, or the browser never sends it IAM's session
+# cookies. Required: every page and API route needs an IAM session.
+iam:
+  # IAM's staff portal API as the pod reaches it, e.g. https://staff-iam.<domain>.
+  url: ""
+  # The staff row of IAM's login_providers table.
+  loginProviderId: "1"
+  # IAM_STAFF_AUTH_COOKIE_DOMAIN, e.g. .development.oanstaging.com. Used to clear
+  # the session cookies on sign-out when IAM cannot be reached.
+  cookieDomain: ""
+  # Optional: refuse to redirect to a login page outside this origin,
+  # e.g. https://keycloak.development.oanstaging.com.
+  keycloakOrigin: ""
+
+# Public URL of this app, where IAM returns the browser after login.
+# Default: https://<ingress.public.host>.
+publicUrl: ""
+
+# Keycloak client of each service. A dashboard is offered to users who hold any
+# role on that client; the role group is managed in IAM/Keycloak, not here.
+# Empty: nobody is offered that dashboard.
+accessClients:
+  A2C_IAM_CLIENT_ID: ""
+  GRIEVANCE_IAM_CLIENT_ID: ""
 
 # Seconds a dashboard service response is cached (and the warm-up interval).
 cacheTtlSeconds: 900
@@ -44,7 +70,7 @@ cacheTtlSeconds: 900
 env: {}
 envFrom: []
 
-# Secret holding the API keys the services' Kong gateways expect, one variable
+# Secret holding the API keys the services' APISIX gateways expect, one variable
 # per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY). Created once
 # per cluster by an admin (deploy/k8s/service-keys-secret.example.yaml), since the
 # deploy role cannot update Secrets; mounted optionally, so it may not exist yet.
@@ -66,7 +92,7 @@ ingress:
   # Public hostname on this release's own Istio Gateway.
   public:
     enabled: false
-    host: ""             # e.g. oan-dashboard-development.oanstaging.com
+    host: ""             # e.g. oan-dashboard.development.oanstaging.com
     gatewayName: public-oanstaging
   # Private hostname on an existing gateway in this namespace (e.g. "internal"
   # for *.<namespace>.openg2p.test), if one exists.

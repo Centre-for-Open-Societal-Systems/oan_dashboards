@@ -64,18 +64,18 @@ the environment has those URLs. It fails the build if any chart fails, and print
 empty cache, so this proves the dashboards can reach the farmer registry dashboard service.
 
 **A2C through its gateway, per environment.** The Access to Credit dashboard reads the A2C
-platform's public charts API, and deployed environments reach it only through A2C's Kong gateway,
+platform's public charts API, and deployed environments reach it only through A2C's APISIX gateway,
 never the backend host directly. The gateway exposes the REST API as `/v1/...` and adds the `/api`
 prefix upstream, while Frappe itself serves only `/api/v1/...`, so the charts path is set with the
 URL. The Jenkinsfile sets both per branch:
 
 | Branch | `A2C_DASHBOARD_API_URL` | `A2C_DASHBOARD_API_CHARTS_PATH` |
 | --- | --- | --- |
-| `develop` | `https://a2c-develop-gateway.oanstaging.com` (Kong in front of the A2C `develop` deploy) | `/v1/charts` |
+| `develop` | `https://a2c-develop-gateway.oanstaging.com` (APISIX in front of the A2C `develop` deploy) | `/v1/charts` |
 | `staging` | empty, so the dashboard is hidden: no A2C gateway is reachable from the staging cluster yet | empty |
 
 **Gateway check.** Before the Helm deploy, where an A2C URL is set, the pipeline requests
-`<URL><path>/a2cKpis` and fails the build unless Kong answers it (`Via: kong`) with 200, or with
+`<URL><path>/a2cKpis` and fails the build unless APISIX answers it (`Server: APISIX`) with 200, or with
 401/403 once the gateway enforces the dashboards' key (the check holds no key). A URL pointing
 straight at the backend, a missing route, or an A2C build without the charts API stops the deploy
 before anything rolls. The smoke test then loads two A2C charts through the running dashboards,
@@ -85,7 +85,7 @@ Local development reads the local bench directly (`.env.example`), with the defa
 
 **Grievance Redress, per environment.** The grievance dashboard reads the grievance service's
 charts API at the default `/api/v1/charts`; the service answers from rollups it refreshes every
-15 minutes. Once a Kong gateway in front of it enforces authorization, the URL becomes the
+15 minutes. Once a APISIX gateway in front of it enforces authorization, the URL becomes the
 gateway's and the dashboards send their key.
 
 | Branch | `GRIEVANCE_DASHBOARD_API_URL` |
@@ -94,14 +94,14 @@ gateway's and the dashboards send their key.
 | `staging` | empty, so the dashboard is hidden: no grievance deploy is reachable from staging yet |
 
 **Grievance check.** Before the Helm deploy, where a grievance URL is set, the pipeline requests
-`<URL>/api/v1/charts/grvKpis` and fails the build unless it answers 200, or 401/403 from Kong once
+`<URL>/api/v1/charts/grvKpis` and fails the build unless it answers 200, or 401/403 from APISIX once
 the gateway enforces the dashboards' key, so a grievance build without the charts API stops the
 deploy before anything rolls.
 
 ### Gateway API keys (once per cluster)
 
-When Kong enforces authorization on A2C or the grievance service, the dashboards present one API
-key per service as the `apikey` header (Kong consumer `oan-dashboards`, group `dashboards`). The
+When APISIX enforces authorization on A2C or the grievance service, the dashboards present one API
+key per service as the `apikey` header (APISIX consumer `oan-dashboards`, group `dashboards`). The
 keys live in the Secret `oan-dashboards-service-keys` in `commons`, which the pipeline mounts
 optionally (`serviceKeysSecret`), so deploys work before it exists. A cluster admin creates it
 once, from the secret store; the deploy role cannot update Secrets, so the pipeline never manages
@@ -259,3 +259,13 @@ ingress. For a new hostname:
 | Public URL: TLS error or nginx default page | nginx site or certificate missing | Complete [Public hostname](#public-hostname-once-per-environment) |
 | Filters empty | `/api/filter-options` failing | Check pod logs. Regions come from the bundled boundaries; record statuses come from the farmer registry service |
 | Figures lag the registry | Reporting-view refresh interval plus the cache period | Wait, or restart the deployment to clear the cache |
+
+## Staff sign-in values
+
+The chart requires `iam.url` and `iam.loginProviderId` (the install fails without
+them) and derives `DASHBOARD_PUBLIC_URL` from `ingress.public.host` unless
+`publicUrl` is set. `iam.cookieDomain` and `iam.keycloakOrigin` are optional.
+`accessClients.A2C_IAM_CLIENT_ID` and `GRIEVANCE_IAM_CLIENT_ID` name the Keycloak
+clients whose roles decide which dashboards a user is offered. The public host
+must sit under IAM's cookie domain. The deploy smoke test cannot sign in, so it
+checks that `/api/health` answers and `/api/charts` is refused with 401.

@@ -6,7 +6,7 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | Variable | Purpose |
 | --- | --- |
 | A2C_DASHBOARD_API_URL | A2C base URL; unset hides A2C |
-| A2C_DASHBOARD_API_CHARTS_PATH | Chart prefix, default /api/v1/charts; Kong may use /v1/charts |
+| A2C_DASHBOARD_API_CHARTS_PATH | Chart prefix, default /api/v1/charts; APISIX may use /v1/charts |
 | A2C_DASHBOARD_API_KEY | Optional gateway key, from a Secret |
 | GRIEVANCE_DASHBOARD_API_URL | Grievance base URL; unset hides Grievance |
 | GRIEVANCE_DASHBOARD_API_KEY | Optional gateway key, from a Secret |

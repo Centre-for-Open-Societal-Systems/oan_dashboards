@@ -41,7 +41,7 @@ export interface DashboardService {
   pathEnv?: string
   /**
    * Environment variable holding the API key the service's gateway expects
-   * (Kong key-auth, header `apikey`). Unset sends no key: the service is
+   * (APISIX key-auth, header `apikey`). Unset sends no key: the service is
    * reached directly or its gateway does not enforce keys yet.
    */
   apiKeyEnv?: string
@@ -62,7 +62,7 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
     // names rather than P-codes, so its adapter maps them onto the boundaries.
     id: 'a2c',
     urlEnv: 'A2C_DASHBOARD_API_URL',
-    // Frappe serves the charts under /api/v1; A2C's Kong gateway exposes them as /v1.
+    // Frappe serves the charts under /api/v1; A2C's APISIX gateway exposes them as /v1.
     pathEnv: 'A2C_DASHBOARD_API_CHARTS_PATH',
     apiKeyEnv: 'A2C_DASHBOARD_API_KEY',
     filters: ['provider', 'region', 'zone', 'woreda'],
