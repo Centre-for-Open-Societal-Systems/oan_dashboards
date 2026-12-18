@@ -54,12 +54,6 @@ iam:
 # Default: https://<ingress.public.host>.
 publicUrl: ""
 
-# Keycloak client of each service. A dashboard is offered to users who hold any
-# role on that client; the role group is managed in IAM/Keycloak, not here.
-# Empty: nobody is offered that dashboard.
-accessClients:
-  A2C_IAM_CLIENT_ID: ""
-  GRIEVANCE_IAM_CLIENT_ID: ""
 
 # Seconds a dashboard service response is cached (and the warm-up interval).
 cacheTtlSeconds: 900

@@ -24,7 +24,7 @@ export default function DashboardClient() {
         <p className="text-sm text-slate-600">Access to Credit and Grievance Redress</p></div>
       <form method="post" action="/api/auth/logout"><button type="submit" className="rounded-lg border bg-white px-3 py-2 text-sm">Sign out</button></form>
     </header>
-    {!dashboardType ? <p role="status">{reason === "no-access" ? "Your account does not have access to any dashboard. Ask an administrator to add you to the right role group, or sign out and use a different account." : "No dashboard service is configured for this environment."}</p> :
+    {!dashboardType ? <p role="status">{reason === "unavailable" ? "We could not check your access just now. Try again in a moment." : reason === "no-access" ? "Your account does not have access to any dashboard. Ask an administrator to add you to the right role group, or sign out and use a different account." : "No dashboard service is configured for this environment."}</p> :
       <div className="flex flex-col items-start gap-5 md:flex-row">
         <GlobalFiltersSidebar dashboardType={dashboardType} availableDashboards={dashboards} onDashboardChange={setSelected}
           a2cFilters={a2cFilters} a2cOptions={a2cOptions} onA2CFilterChange={(key, value) => setA2C(previous => applyA2CFilterChange(previous, key, value))}

@@ -56,10 +56,6 @@ spec:
             - name: IAM_KEYCLOAK_ORIGIN
               value: {{ . | quote }}
             {{- end }}
-            {{- range $name, $clientId := .Values.accessClients }}
-            - name: {{ $name }}
-              value: {{ $clientId | quote }}
-            {{- end }}
             - name: DASHBOARD_CACHE_TTL_SECONDS
               value: {{ .Values.cacheTtlSeconds | quote }}
             {{- range $name, $value := .Values.env }}

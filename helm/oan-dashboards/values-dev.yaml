@@ -16,7 +16,3 @@ iam:
   loginProviderId: "1"
   cookieDomain: .development.oanstaging.com
   keycloakOrigin: https://keycloak.development.oanstaging.com
-# The IAM application (Keycloak client) each service reads its roles under.
-accessClients:
-  A2C_IAM_CLIENT_ID: oan-client
-  GRIEVANCE_IAM_CLIENT_ID: grievance-service

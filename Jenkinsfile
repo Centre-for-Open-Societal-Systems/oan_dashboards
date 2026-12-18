@@ -237,9 +237,6 @@ iam:
   loginProviderId: "1"
   cookieDomain: .qa.oanstaging.com
   keycloakOrigin: https://keycloak.qa.oanstaging.com
-accessClients:
-  A2C_IAM_CLIENT_ID: oan-client
-  GRIEVANCE_IAM_CLIENT_ID: grievance-service
 EOF
                                     helm upgrade --install ${HELM_RELEASE} ${HELM_CHART_DIR} -n ${HELM_NAMESPACE} \
                                         -f /tmp/values-oan-cicd-\${BUILD_NUMBER}.yaml --wait --timeout 10m

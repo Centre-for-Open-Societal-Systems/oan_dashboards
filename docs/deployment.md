@@ -265,7 +265,6 @@ ingress. For a new hostname:
 The chart requires `iam.url` and `iam.loginProviderId` (the install fails without
 them) and derives `DASHBOARD_PUBLIC_URL` from `ingress.public.host` unless
 `publicUrl` is set. `iam.cookieDomain` and `iam.keycloakOrigin` are optional.
-`accessClients.A2C_IAM_CLIENT_ID` and `GRIEVANCE_IAM_CLIENT_ID` name the Keycloak
-clients whose roles decide which dashboards a user is offered. The public host
+Which dashboards a user is offered is decided by the services, which the app asks with the user's own token. The public host
 must sit under IAM's cookie domain. The deploy smoke test cannot sign in, so it
 checks that `/api/health` answers and `/api/charts` is refused with 401.

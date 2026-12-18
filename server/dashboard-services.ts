@@ -51,6 +51,12 @@ export interface DashboardService {
   charts: readonly string[]
   /** Translation between the dashboards and the service, when they differ. */
   adapter?: ServiceAdapter
+  /**
+   * The route, from the charts path, that answers 200 only to a viewer the service lets
+   * open its dashboard (called with the viewer's own bearer token), 401/403 otherwise.
+   * The service decides who may see it; the dashboards keep no role names of their own.
+   */
+  accessRoute: (chartsPath: string) => string
 }
 
 
@@ -74,6 +80,7 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'a2cFilterProviders', 'a2cFilterLocations',
     ],
     adapter: a2cAdapter,
+    accessRoute: chartsPath => `${chartsPath.replace(/\/charts$/, '')}/dashboard-access`,
   },
   {
     // Grievance redress, served by the grievance service from rollups it
@@ -88,6 +95,8 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'grvSlaRisk', 'grvPendingDuplicates', 'grvOldestOpen',
       'grvFilterRegions', 'grvFilterCategories',
     ],
+    // Its chart route needs the Grievance report permission on the viewer's token.
+    accessRoute: chartsPath => `${chartsPath}?charts=grvFilterRegions`,
   },
 ]
 
@@ -116,6 +125,16 @@ const DEFAULT_CHARTS_PATH = '/api/v1/charts'
 function serviceHeaders(service: DashboardService): Record<string, string> {
   const key = service.apiKeyEnv ? process.env[service.apiKeyEnv]?.trim() : undefined
   return key ? { apikey: key } : {}
+}
+
+export function serviceKeyHeaders(service: DashboardService) {
+  return serviceHeaders(service)
+}
+
+/** The URL that tells whether a viewer's token may open this service's dashboard. */
+export function accessProbeUrl(service: DashboardService): string | undefined {
+  const base = serviceUrl(service)
+  return base ? `${base}${service.accessRoute(chartsPath(service))}` : undefined
 }
 
 function chartsPath(service: DashboardService): string {

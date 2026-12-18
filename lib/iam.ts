@@ -1,20 +1,10 @@
-import type { DashboardType } from "@/components/global-filters-sidebar"
-
 // The IAM session cookies. IAM sets them on the shared parent domain.
 const SESSION_COOKIES = ["X-Access-Token", "X-ID-Token", "X-Session-Id", "X-CSRF-Token"]
 const PROFILE_TTL_MS = 30_000
 const MAX_CACHED = 500
 
-// Each dashboard is offered to a user who holds any role on that service's
-// Keycloak client. The roles themselves are granted in IAM, not here.
-const DASHBOARD_CLIENT_ENV: Record<DashboardType, string> = {
-  a2c: "A2C_IAM_CLIENT_ID",
-  grievance: "GRIEVANCE_IAM_CLIENT_ID",
-}
-
 export interface IamProfile {
   sub?: string
-  client_roles?: Record<string, string[]>
 }
 
 export type IamSession =
@@ -51,6 +41,11 @@ export function iamCookieHeader(cookieHeader: string | null) {
   return [...sessionCookies(cookieHeader)].map(([name, value]) => `${name}=${value}`).join("; ")
 }
 
+/** The IAM access token the viewer signed in with, to present to the services as a bearer token. */
+export function accessToken(cookieHeader: string | null) {
+  return sessionCookies(cookieHeader).get("X-Access-Token")
+}
+
 export function csrfToken(cookieHeader: string | null) {
   return sessionCookies(cookieHeader).get("X-CSRF-Token")
 }
@@ -82,12 +77,4 @@ export async function getSession(cookieHeader: string | null): Promise<IamSessio
   } catch {
     return { status: "unavailable" }
   }
-}
-
-/** The dashboards this user's IAM roles reach. A convenience for the UI, not the access control. */
-export function dashboardsFor(profile: IamProfile): DashboardType[] {
-  return (Object.keys(DASHBOARD_CLIENT_ENV) as DashboardType[]).filter(dashboard => {
-    const clientId = process.env[DASHBOARD_CLIENT_ENV[dashboard]]
-    return Boolean(clientId && profile.client_roles?.[clientId]?.length)
-  })
 }

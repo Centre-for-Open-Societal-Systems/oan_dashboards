@@ -1,6 +1,7 @@
 import { Elysia } from "elysia"
 import { DASHBOARD_SERVICES, getServiceChart, serviceConfigured, serviceForChart } from "./dashboard-services"
-import { dashboardsFor, getSession } from "@/lib/iam"
+import { serviceAccess } from "./service-access"
+import { accessToken } from "@/lib/iam"
 import type { ChartFilters } from "@/lib/chart-queries"
 
 const FILTERS = ["provider", "region", "zone", "woreda", "kebele", "category"] as const
@@ -8,20 +9,36 @@ const filtersFor = (query: Record<string, unknown>): ChartFilters => Object.from
   FILTERS.flatMap(key => typeof query[key] === "string" && query[key] && query[key] !== "all" ? [[key, query[key]]] : []),
 )
 
+/** The cache serves every viewer, so each request first asks the services whether this viewer may read them. */
+async function accessRefusal(request: Request, chartIds: string[], set: { status?: number | string }) {
+  const token = accessToken(request.headers.get("cookie")) ?? ""
+  const services = [...new Set(chartIds.map(id => serviceForChart(id)))].filter(service => service !== undefined)
+  for (const service of services) {
+    const access = await serviceAccess(service, token)
+    if (access === "allowed") continue
+    set.status = access === "denied" ? 403 : 503
+    return { success: false, error: access === "denied" ? "No access to this dashboard" : "Access could not be checked" }
+  }
+  return null
+}
+
 export function createElysiaApp(prefix = "/api") {
   return new Elysia({ prefix })
     .get("/health", () => ({ status: "ok" }))
-    // Offered to a user when the service is configured here and their IAM roles
-    // reach it. Hiding the rest is for the user's benefit; the services enforce access.
+    // Offered to a viewer when the service is configured here and answers 200 to their own
+    // token. The service decides who may open it; this only asks and hides the rest.
     .get("/config", async ({ request }) => {
-      const session = await getSession(request.headers.get("cookie"))
-      const reachable = session.status === "ok" ? dashboardsFor(session.profile) : []
-      const configured = (["a2c", "grievance"] as const).filter(serviceConfigured)
-      const dashboards = configured.filter(id => reachable.includes(id))
-      // Tells "nothing is set up here" apart from "your account reaches none of it".
-      return { dashboards, ...(dashboards.length ? {} : { reason: configured.length ? "no-access" : "unconfigured" }) }
+      const token = accessToken(request.headers.get("cookie")) ?? ""
+      const configured = DASHBOARD_SERVICES.filter(service => serviceConfigured(service.id))
+      const answers = await Promise.all(configured.map(async service => [service.id, await serviceAccess(service, token)] as const))
+      const dashboards = answers.filter(([, access]) => access === "allowed").map(([id]) => id)
+      // Tells "nothing is set up here", "your account reaches none of it" and "could not check" apart.
+      const reason = dashboards.length ? undefined
+        : !configured.length ? "unconfigured"
+        : answers.some(([, access]) => access === "unavailable") ? "unavailable" : "no-access"
+      return { dashboards, ...(reason ? { reason } : {}) }
     })
-    .get("/charts", async ({ query, set }) => {
+    .get("/charts", async ({ query, request, set }) => {
       const requested = String(query.charts || "").split(",").filter(Boolean)
       const ids = requested.length ? requested : DASHBOARD_SERVICES.filter(service => serviceConfigured(service.id)).flatMap(service => service.charts)
       // Reject the entire batch before accessing any upstream or cache.
@@ -29,6 +46,8 @@ export function createElysiaApp(prefix = "/api") {
         set.status = 404
         return { success: false, error: "Unknown chart" }
       }
+      const denied = await accessRefusal(request, ids, set)
+      if (denied) return denied
       const filters = filtersFor(query)
       const results = await Promise.all(ids.map(async chartName => {
         try { return [chartName, { success: true, data: await getServiceChart(chartName, filters), error: null }] as const }
@@ -37,11 +56,13 @@ export function createElysiaApp(prefix = "/api") {
       const failed = results.filter(([, result]) => !result.success).length
       return { success: true, data: Object.fromEntries(results), summary: { total: ids.length, successful: ids.length - failed, failed }, filters }
     })
-    .get("/charts/:chartId", async ({ params, query, set }) => {
+    .get("/charts/:chartId", async ({ params, query, request, set }) => {
       if (!serviceForChart(params.chartId)) {
         set.status = 404
         return { success: false, error: "Unknown chart" }
       }
+      const denied = await accessRefusal(request, [params.chartId], set)
+      if (denied) return denied
       try { return { chartName: params.chartId, success: true, data: await getServiceChart(params.chartId, filtersFor(query)), error: null } }
       catch (error) {
         set.status = 502

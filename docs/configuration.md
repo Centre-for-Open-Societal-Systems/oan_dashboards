@@ -20,8 +20,11 @@ the reviewed deployment; never print their values.
 
 ## Staff sign-in (IAM)
 
-Every page and API route needs a valid IAM session (`proxy.ts`). Which dashboards
-a user sees follows their IAM roles; the role group is managed in IAM, not here.
+Every page and API route needs a valid IAM session (`proxy.ts`). Which dashboards a
+user sees is decided by the services: the BFF asks each one, with the viewer's own
+bearer token, whether they may open it (A2C `GET /v1/dashboard-access`, Grievance
+`GET /charts`). A 200 shows the dashboard; a 401/403 hides it and refuses its charts.
+No role names or client ids are configured here; roles are managed in IAM.
 Set these through the chart's `env` map. The app must be served under IAM's
 cookie domain, or the browser never sends it the session cookies.
 
@@ -31,6 +34,4 @@ cookie domain, or the browser never sends it the session cookies.
 | IAM_PROVIDER_ID | Staff login provider id in IAM |
 | DASHBOARD_PUBLIC_URL | Public URL of this app, where IAM returns the browser after login |
 | IAM_KEYCLOAK_ORIGIN | Optional. Login redirects are refused unless they go to this origin |
-| A2C_IAM_CLIENT_ID | Keycloak client of the A2C service; A2C is offered to users with any role on it |
-| GRIEVANCE_IAM_CLIENT_ID | Keycloak client of the grievance service; likewise for Grievance |
 | IAM_COOKIE_DOMAIN | Optional. IAM's cookie domain, used to clear the session cookies on sign-out when IAM cannot be reached |
