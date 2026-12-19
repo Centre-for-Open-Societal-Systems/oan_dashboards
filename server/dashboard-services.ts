@@ -85,6 +85,7 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
     // refreshes every 15 minutes. Regions are P-codes already, so no adapter.
     id: 'grievance',
     urlEnv: 'GRIEVANCE_DASHBOARD_API_URL',
+    pathEnv: 'GRIEVANCE_DASHBOARD_API_CHARTS_PATH',
     apiKeyEnv: 'GRIEVANCE_DASHBOARD_API_KEY',
     filters: ['region', 'category'],
     charts: [
