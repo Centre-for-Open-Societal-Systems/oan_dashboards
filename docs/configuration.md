@@ -10,6 +10,12 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | A2C_DASHBOARD_API_KEY | Optional gateway key, from a Secret |
 | GRIEVANCE_DASHBOARD_API_URL | Grievance base URL; unset hides Grievance |
 | GRIEVANCE_DASHBOARD_API_KEY | Optional gateway key, from a Secret |
+| DA_DASHBOARD_API_URL | DA services base URL; unset hides DA field visits |
+| DA_DASHBOARD_API_CHARTS_PATH | Chart prefix, default /api/v1/da-services/charts |
+| DA_DASHBOARD_TOKEN_URL | Keycloak token endpoint of the DA service account |
+| DA_DASHBOARD_CLIENT_ID | Keycloak client of the DA service account (role charts:read) |
+| DA_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
+| DA_DASHBOARD_VIEWER_ROLES | Viewer roles that may open DA field visits, comma-separated (`role` = realm role, `client:role` = client role); unset hides it |
 | DASHBOARD_CACHE_TTL_SECONDS | Shared row refresh TTL, default 900, minimum 60 |
 
 The `helm/oan-dashboards` chart supplies service URLs through dashboardServices

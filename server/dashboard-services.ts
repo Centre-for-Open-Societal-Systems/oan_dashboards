@@ -1,4 +1,4 @@
-// A2C and Grievance aggregate services. The BFF has no registry client
+// A2C, Grievance and DA aggregate services. The BFF has no registry client
 // or database credentials; this catalog is the complete route allowlist.
 //
 // Every service implements the same contract:
@@ -9,10 +9,13 @@
 // filter values, a chart assembled from several of its own) declares an adapter
 // that translates in both directions.
 //
-// Each service caches and refreshes its own reporting views/rollups; the BFF
-// forwards the viewer's IAM bearer token directly without a shared row cache.
+// Each service caches and refreshes its own reporting views/rollups. The BFF
+// forwards the viewer's IAM bearer token, or, for a service read as a system,
+// presents its own service-account token instead.
 import type { ChartFilters } from '@/lib/chart-queries'
 import { a2cAdapter } from './a2c-service'
+import { daAdapter } from './da-service'
+import { systemLoginConfigured, systemToken, type SystemLogin } from './system-login'
 
 type FilterName = keyof ChartFilters
 export type Rows = Record<string, unknown>[]
@@ -35,6 +38,8 @@ export interface DashboardService {
    * for a service reached through a gateway that exposes it under another prefix.
    */
   pathEnv?: string
+  /** The charts path when pathEnv is unset. Default `/api/v1/charts`. */
+  defaultChartsPath?: string
   /**
    * Environment variable holding the API key the service's gateway expects
    * (APISIX key-auth, header `apikey`). Unset sends no key: the service is
@@ -51,13 +56,21 @@ export interface DashboardService {
    * The route, from the charts path, that answers 200 only to a viewer the service lets
    * open its dashboard (called with the viewer's own bearer token), 401/403 otherwise.
    * The service decides who may see it; the dashboards keep no role names of their own.
+   * Not used for a service read with a service account (see systemLogin).
    */
-  accessRoute: (chartsPath: string) => string
+  accessRoute?: (chartsPath: string) => string
+  /**
+   * Read the service with a service account instead of the viewer's token. The service
+   * then cannot tell viewers apart, so access is decided here instead of accessRoute:
+   * a viewer needs one of the roles listed (comma-separated) in viewerRolesEnv:
+   * "role" for a realm role, "client:role" for a client role.
+   */
+  systemLogin?: SystemLogin
+  viewerRolesEnv?: string
 }
 
 
-// Only A2C and Grievance belong here. Set
-// its URL variable. A service whose URL is not set is treated as unavailable.
+// A service whose URL is not set is treated as unavailable.
 export const DASHBOARD_SERVICES: readonly DashboardService[] = [
   {
     // Access to Credit, served by the A2C platform itself. It keeps locations as
@@ -97,6 +110,27 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
     // Its chart route needs the Grievance report permission on the viewer's token.
     accessRoute: chartsPath => `${chartsPath}?charts=grvFilterRegions`,
   },
+  {
+    // DA field visits, from the DA services' visits feed. Its chart API accepts only a
+    // service account with charts:read, so it is read as a system, never per viewer.
+    id: 'da',
+    urlEnv: 'DA_DASHBOARD_API_URL',
+    pathEnv: 'DA_DASHBOARD_API_CHARTS_PATH',
+    defaultChartsPath: '/api/v1/da-services/charts',
+    filters: ['region', 'zone', 'woreda'],
+    charts: [
+      'daKpis', 'daVisitTypes', 'daMonthlyTrend',
+      'daVisitsByRegion', 'daVisitsByZone', 'daVisitsByWoreda', 'daVisitsByKebele',
+      'daFilterLocations',
+    ],
+    adapter: daAdapter,
+    systemLogin: {
+      tokenUrlEnv: 'DA_DASHBOARD_TOKEN_URL',
+      clientIdEnv: 'DA_DASHBOARD_CLIENT_ID',
+      clientSecretEnv: 'DA_DASHBOARD_CLIENT_SECRET',
+    },
+    viewerRolesEnv: 'DA_DASHBOARD_VIEWER_ROLES',
+  },
 ]
 
 const SERVICE_BY_CHART = new Map<string, DashboardService>(
@@ -122,12 +156,12 @@ export function serviceKeyHeaders(service: DashboardService) {
 /** The URL that tells whether a viewer's token may open this service's dashboard. */
 export function accessProbeUrl(service: DashboardService): string | undefined {
   const base = serviceUrl(service)
-  return base ? `${base}${service.accessRoute(chartsPath(service))}` : undefined
+  return base && service.accessRoute ? `${base}${service.accessRoute(chartsPath(service))}` : undefined
 }
 
 function chartsPath(service: DashboardService): string {
   const value = service.pathEnv ? process.env[service.pathEnv]?.trim().replace(/\/+$/, '') : undefined
-  if (!value) return DEFAULT_CHARTS_PATH
+  if (!value) return service.defaultChartsPath ?? DEFAULT_CHARTS_PATH
   return value.startsWith('/') ? value : `/${value}`
 }
 
@@ -168,10 +202,11 @@ function serviceParams(service: DashboardService, filters: Partial<ChartFilters>
   return params
 }
 
-/** Whether the service with this id is declared and has its URL variable set. */
+/** Whether the service with this id is declared and has its URL (and any system login) set. */
 export function serviceConfigured(id: string): boolean {
   const service = DASHBOARD_SERVICES.find(s => s.id === id)
-  return service !== undefined && serviceUrl(service) !== undefined
+  return service !== undefined && serviceUrl(service) !== undefined &&
+    (!service.systemLogin || systemLoginConfigured(service.systemLogin))
 }
 
 export async function getServiceChart(
@@ -188,7 +223,7 @@ export async function getServiceChart(
     throw new Error(`${service.urlEnv} is not set`)
   }
   const root = `${base}${chartsPath(service)}`
-  const headers = serviceHeaders(service, token)
+  const headers = serviceHeaders(service, service.systemLogin ? await systemToken(service.systemLogin) : token)
   const params = serviceParams(service, filters)
   const call: ServiceCall = (serviceChart, query) => fetchRows(root, serviceChart, query, headers)
   return service.adapter

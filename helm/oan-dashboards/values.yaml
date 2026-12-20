@@ -37,6 +37,15 @@ dashboardServices:
   # Path of the grievance charts under that URL. Empty means /api/v1/charts (Frappe
   # directly); set /v1/charts when the URL is grievance's APISIX gateway.
   GRIEVANCE_DASHBOARD_API_CHARTS_PATH: ""
+  # The DA services' base URL. The DA Field Visits dashboard also needs the service
+  # account below and DA_DASHBOARD_CLIENT_SECRET in serviceKeysSecret.
+  DA_DASHBOARD_API_URL: ""
+  # Keycloak token endpoint and client of the DA service account (client role charts:read).
+  DA_DASHBOARD_TOKEN_URL: ""
+  DA_DASHBOARD_CLIENT_ID: ""
+  # Viewer roles that may open the DA dashboard, comma-separated: "role" for a realm
+  # role, "client:role" for a client role. Empty: nobody.
+  DA_DASHBOARD_VIEWER_ROLES: ""
 
 # Staff sign-in through the registry's IAM (staff portal API). The app must be
 # served under IAM's cookie domain, or the browser never sends it IAM's session
@@ -73,7 +82,8 @@ env: {}
 envFrom: []
 
 # Secret holding the API keys the services' APISIX gateways expect, one variable
-# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY). Created once
+# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY), and the DA
+# service account's DA_DASHBOARD_CLIENT_SECRET. Created once
 # per cluster by an admin (deploy/k8s/service-keys-secret.example.yaml), since the
 # deploy role cannot update Secrets; mounted optionally, so it may not exist yet.
 serviceKeysSecret: ""
