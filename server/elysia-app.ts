@@ -25,7 +25,8 @@ export function createElysiaApp(prefix = "/api") {
   return new Elysia({ prefix })
     .get("/health", () => ({ status: "ok" }))
     // Offered to a viewer when the service is configured here and answers 200 to their own
-    // token. The service decides who may open it; this only asks and hides the rest.
+    // token. The service decides who may open it; this only asks and hides the rest. A
+    // service read with a service account is offered by the viewer's roles instead.
     .get("/config", async ({ request }) => {
       const token = accessToken(request.headers.get("cookie")) ?? ""
       const configured = DASHBOARD_SERVICES.filter(service => serviceConfigured(service.id))

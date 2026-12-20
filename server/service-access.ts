@@ -2,8 +2,13 @@
 // viewer's own IAM token. The service answers from its own roles (200, or 401/403), so
 // the dashboards hold no role names or client ids. Answers are kept briefly per viewer
 // and service; a service that cannot be reached is not remembered.
+//
+// A service read with a service account cannot answer for the viewer, so the viewer's
+// token must carry one of the roles its deployment lists. The token's signature is
+// checked against the staff realm's keys before its roles are trusted.
 import { createHash } from 'node:crypto'
 import { accessProbeUrl, serviceKeyHeaders, type DashboardService } from './dashboard-services'
+import { viewerHasRole } from './system-login'
 
 export type Access = 'allowed' | 'denied' | 'unavailable'
 
@@ -13,6 +18,10 @@ const holder = globalThis as typeof globalThis & { __serviceAccess?: Map<string,
 const answers = (holder.__serviceAccess ??= new Map())
 
 export async function serviceAccess(service: DashboardService, token: string): Promise<Access> {
+  if (service.systemLogin && service.viewerRolesEnv) {
+    const allowed = (process.env[service.viewerRolesEnv] ?? '').split(',').map(role => role.trim()).filter(Boolean)
+    return (await viewerHasRole(token, service.systemLogin, allowed)) ? 'allowed' : 'denied'
+  }
   const key = `${service.id}:${createHash('sha256').update(token).digest('hex')}`
   const cached = answers.get(key)
   if (cached && cached.until > Date.now()) return cached.access
