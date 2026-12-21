@@ -57,8 +57,8 @@ export function codeLabel(value: unknown, prefix?: RegExp): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-// cropLandTenureSplit returns the registry's own label plus its lookup key
-// (OWNERSHIP_TYPE_OWNER, …); colour by the key so relabelling cannot recolour.
+// The kind of land tenure behind a registry code (OWNER, OWNERSHIP_TYPE_OWNER, crop_share, …),
+// so a relabelled type keeps its colour.
 export function ownershipKind(code: unknown): "Owner" | "Tenant" | "Crop share" | "Unknown" | null {
   const key = String(code || "UNKNOWN").toUpperCase().replace(/^OWNERSHIP_TYPE_/, "")
   if (key === "OWNER") return "Owner"
@@ -66,20 +66,6 @@ export function ownershipKind(code: unknown): "Owner" | "Tenant" | "Crop share" 
   if (key.startsWith("CROP_SHAR")) return "Crop share"
   if (key === "UNKNOWN") return "Unknown"
   return null
-}
-
-// herdHealthSplit returns the livestock registry's health_status codes.
-const HERD_HEALTH_LABELS: Record<string, string> = {
-  HEALTHY: "Healthy",
-  SICK: "Sick",
-  QUARANTINED: "Quarantined",
-  DECEASED: "Deceased",
-  UNKNOWN: "Unknown",
-}
-
-export function herdHealthLabel(value: unknown): string {
-  const key = String(value || "UNKNOWN").toUpperCase()
-  return HERD_HEALTH_LABELS[key] ?? key
 }
 
 export function useRegistryTrend(rows: Record<string, unknown>[] | undefined): { series: TrendPoint[] } {

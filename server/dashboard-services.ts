@@ -167,6 +167,23 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
     },
     viewerRolesEnv: 'CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES',
   },
+  {
+    // The livestock registry's dashboard API, read like the farmer registry's.
+    id: 'livestock-registry',
+    urlEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_API_URL',
+    filters: ['region', 'zone', 'woreda', 'kebele', 'recordState'],
+    charts: [
+      'livestockKpis', 'livestockBySpecies', 'livestockByBreed', 'livestockKeepersByRegion', 'livestockKeepersByZone',
+      'livestockKeepersByWoreda', 'livestockKeepersByKebele', 'livestockTopWoredas', 'herdHealthSplit',
+      'livestockVaccinationStatus', 'livestockBySex', 'livestockTrendByMonth', 'livestockByState', 'livestockByRecordState',
+    ],
+    systemLogin: {
+      tokenUrlEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL',
+      clientIdEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_ID',
+      clientSecretEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_SECRET',
+    },
+    viewerRolesEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_VIEWER_ROLES',
+  },
 ]
 
 const SERVICE_BY_CHART = new Map<string, DashboardService>(

@@ -17,11 +17,13 @@ const GrievanceDashboard = dynamic(() => import("./grievance-dashboard").then(mo
 const DADashboard = dynamic(() => import("./da-dashboard").then(module => module.DADashboard), { ssr: false })
 const FarmerRegistryDashboard = dynamic(() => import("./farmer-registry-dashboard").then(module => module.FarmerRegistryDashboard), { ssr: false })
 const CropSownRegistryDashboard = dynamic(() => import("./crop-sown-registry-dashboard").then(module => module.CropSownRegistryDashboard), { ssr: false })
+const LivestockRegistryDashboard = dynamic(() => import("./livestock-registry-dashboard").then(module => module.LivestockRegistryDashboard), { ssr: false })
 
 /** Each registry dashboard and its chart of records by status, which lists the record-status filter. */
 const REGISTRIES: Partial<Record<DashboardType, { View: typeof FarmerRegistryDashboard; recordStates: string }>> = {
   "farmer-registry": { View: FarmerRegistryDashboard, recordStates: "farmersByRecordState" },
   "crop-sown-registry": { View: CropSownRegistryDashboard, recordStates: "cropByRecordState" },
+  "livestock-registry": { View: LivestockRegistryDashboard, recordStates: "livestockByRecordState" },
 }
 
 export default function DashboardClient() {

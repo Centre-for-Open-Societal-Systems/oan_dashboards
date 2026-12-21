@@ -9,11 +9,15 @@ import type { RegistryFilterOptions } from "@/hooks/use-registry-filters"
 import { codeLabel, type RegistryFilters } from "@/components/registry/registry-data"
 import { usePreferences } from "@/components/preferences-provider"
 
-export type DashboardType = "a2c" | "grievance" | "da" | "farmer-registry" | "crop-sown-registry"
+export type DashboardType = "a2c" | "grievance" | "da" | "farmer-registry" | "crop-sown-registry" | "livestock-registry"
 
 const DASHBOARD_NAMES: Record<DashboardType, string> = {
-  a2c: "Access to Credit", grievance: "Grievance", da: "DA Field Visits", "farmer-registry": "Farmer Registry",
+  a2c: "Access to Credit",
+  grievance: "Grievance",
+  da: "DA Field Visits",
+  "farmer-registry": "Farmer Registry",
   "crop-sown-registry": "Crop Sown Registry",
+  "livestock-registry": "Livestock Registry",
 }
 
 export interface RegistrySidebar {

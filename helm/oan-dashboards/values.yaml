@@ -60,6 +60,12 @@ dashboardServices:
   CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL: ""
   CROPSOWN_REGISTRY_DASHBOARD_CLIENT_ID: cropsown-registry-dashboard
   CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES: "cropsown-registry-dashboard:Dashboard Viewer"
+  # The same for the Livestock Registry dashboard (LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_SECRET
+  # in serviceKeysSecret).
+  LIVESTOCK_REGISTRY_DASHBOARD_API_URL: ""
+  LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_ID: livestock-registry-dashboard
+  LIVESTOCK_REGISTRY_DASHBOARD_VIEWER_ROLES: "livestock-registry-dashboard:Dashboard Viewer"
 
 # Staff sign-in through the registry's IAM (staff portal API). The app must be
 # served under IAM's cookie domain, or the browser never sends it IAM's session
