@@ -115,10 +115,10 @@ pipeline {
 
         stage('Release') {
             // develop -> dev cluster, staging -> staging cluster; other branches only
-            // build and push. Same credentials as the farmer registry deploy: each is
-            // a kubeconfig for far:farmer-ci on that cluster, which
-            // deploy/k8s/commons-deploy-rbac.yaml lets deploy this release into
-            // commons and nothing more. The release creates everything else it
+            // build and push. Dev uses oan-dashboards-dev-kubeconfig, a kubeconfig for
+            // commons/oan-dashboards-deployer (deploy/k8s/oan-dashboards-deployer-rbac.yaml);
+            // staging still uses far:farmer-ci, which deploy/k8s/commons-deploy-rbac.yaml
+            // lets deploy this release into commons and nothing more. The release creates everything else it
             // needs, including its ECR pull secret.
             when {
                 beforeAgent true
@@ -130,7 +130,7 @@ pipeline {
             // The deploy agent has helm, git and python3 for the oan-helm scripts.
             agent { label 'oan-ci-deploy' }
             environment {
-                KUBECONFIG_CREDENTIAL = "${env.BRANCH_NAME == 'staging' ? 'staging-farmer-kubeconfig' : 'gen2-dev-kubeconfig'}"
+                KUBECONFIG_CREDENTIAL = "${env.BRANCH_NAME == 'staging' ? 'staging-farmer-kubeconfig' : 'oan-dashboards-dev-kubeconfig'}"
                 PUBLIC_HOST           = "${env.BRANCH_NAME == 'staging' ? 'oan-dashboard.oanstaging.com' : 'oan-dashboard.development.oanstaging.com'}"
                 // The A2C platform the Access to Credit dashboard reads (its public
                 // charts API), always through A2C's APISIX gateway, never the backend

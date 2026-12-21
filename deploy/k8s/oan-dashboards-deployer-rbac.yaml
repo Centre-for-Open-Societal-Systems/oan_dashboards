@@ -1,0 +1,84 @@
+# Dedicated deployer identity for the OAN dashboards in `commons` (dev and QA). Apply once per
+# cluster as the CLUSTER ADMIN; safe to re-apply:
+#
+#   sudo /var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml apply -f oan-dashboards-deployer-rbac.yaml
+#
+# Same Role as commons-deploy-rbac.yaml (no Secret reads, no exec), bound to its own ServiceAccount
+# instead of far:farmer-ci. The Jenkins kubeconfig credential is built from the token Secret below.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: oan-dashboards-deployer
+  namespace: commons
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oan-dashboards-deployer-token
+  namespace: commons
+  annotations:
+    kubernetes.io/service-account.name: oan-dashboards-deployer
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: oan-dashboards-deploy
+  namespace: commons
+rules:
+  # The release's workloads and their hooks
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "serviceaccounts"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Helm release records (HELM_DRIVER=configmap)
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # helm --wait, kubectl rollout status, troubleshooting
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+  # The ECR refresher's Role and RoleBinding (it can grant only rules listed here)
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Secrets: create (the pull secret's first write), and the pull secret by name
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["oan-dashboards-ecr"]
+    verbs: ["get", "update", "patch", "delete"]
+  # Public routing
+  - apiGroups: ["networking.istio.io"]
+    resources: ["gateways", "virtualservices"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Smoke test through the API server proxy, to the dashboards Service only
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    resourceNames: ["oan-dashboards", "oan-dashboards:http", "oan-dashboards:80"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: oan-dashboards-deployer
+  namespace: commons
+subjects:
+  - kind: ServiceAccount
+    name: oan-dashboards-deployer
+    namespace: commons
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: oan-dashboards-deploy
