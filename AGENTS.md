@@ -1,7 +1,7 @@
 # Workspace guidance
 
-This is the public A2C and Grievance aggregate dashboard (Next.js with an Elysia
-BFF). Read README.md and docs before editing.
+This is the public A2C and Grievance aggregate dashboard (Next.js with route
+handlers as its BFF). Read README.md and docs before editing.
 
 - Only A2C and Grievance belong in the navigation and DASHBOARD_SERVICES catalog.
 - Do not add registry service URLs, database clients/credentials, SQL fallbacks,
