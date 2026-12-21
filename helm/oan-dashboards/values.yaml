@@ -46,6 +46,14 @@ dashboardServices:
   # Viewer roles that may open the DA dashboard, comma-separated: "role" for a realm
   # role, "client:role" for a client role. Empty: nobody.
   DA_DASHBOARD_VIEWER_ROLES: ""
+  # The farmer registry's dashboard API. The Farmer Registry dashboard also needs the
+  # registry dashboard's Keycloak client below (charts:read on farmer-registry-dashboard-api)
+  # and FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET in serviceKeysSecret.
+  FARMER_REGISTRY_DASHBOARD_API_URL: ""
+  FARMER_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  FARMER_REGISTRY_DASHBOARD_CLIENT_ID: farmer-registry-dashboard
+  # The role that opens the registry's own dashboard today.
+  FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES: "farmer-registry-dashboard:Dashboard Viewer"
 
 # Staff sign-in through the registry's IAM (staff portal API). The app must be
 # served under IAM's cookie domain, or the browser never sends it IAM's session
@@ -82,8 +90,8 @@ env: {}
 envFrom: []
 
 # Secret holding the API keys the services' APISIX gateways expect, one variable
-# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY), and the DA
-# service account's DA_DASHBOARD_CLIENT_SECRET. Created once
+# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY), and the service
+# accounts' secrets (DA_DASHBOARD_CLIENT_SECRET, <REGISTRY>_DASHBOARD_CLIENT_SECRET). Created once
 # per cluster by an admin (deploy/k8s/service-keys-secret.example.yaml), since the
 # deploy role cannot update Secrets; mounted optionally, so it may not exist yet.
 serviceKeysSecret: ""

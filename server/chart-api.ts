@@ -3,7 +3,7 @@ import { serviceForChart } from "./dashboard-services"
 import { serviceAccess } from "./service-access"
 import type { ChartFilters } from "@/lib/chart-queries"
 
-const FILTERS = ["provider", "region", "zone", "woreda", "kebele", "category"] as const
+const FILTERS = ["provider", "region", "zone", "woreda", "kebele", "category", "recordState"] as const
 
 export const filtersFor = (params: URLSearchParams): ChartFilters => Object.fromEntries(
   FILTERS.flatMap(key => {

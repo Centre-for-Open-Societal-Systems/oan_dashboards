@@ -16,13 +16,17 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | DA_DASHBOARD_CLIENT_ID | Keycloak client of the DA service account (role charts:read) |
 | DA_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
 | DA_DASHBOARD_VIEWER_ROLES | Viewer roles that may open DA field visits, comma-separated (`role` = realm role, `client:role` = client role); unset hides it |
+| FARMER_REGISTRY_DASHBOARD_API_URL | Farmer registry dashboard API base URL; unset hides Farmer Registry |
+| FARMER_REGISTRY_DASHBOARD_TOKEN_URL | Keycloak token endpoint (staff realm) of its service account |
+| FARMER_REGISTRY_DASHBOARD_CLIENT_ID | Keycloak client of its service account, farmer-registry-dashboard (role charts:read on farmer-registry-dashboard-api) |
+| FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
+| FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES | Viewer roles that may open Farmer Registry; the chart default is `farmer-registry-dashboard:Dashboard Viewer`; unset hides it |
 | DASHBOARD_CACHE_TTL_SECONDS | Shared row refresh TTL, default 900, minimum 60 |
 
 The `helm/oan-dashboards` chart supplies service URLs through dashboardServices
-and API keys through serviceKeysSecret. Old registry service variables and
-DATABASE_URL/FARMER_DATABASE_URL have no application consumer and cannot enable
-registry data access. Remove obsolete variables and Secret references during
-the reviewed deployment; never print their values.
+and API keys through serviceKeysSecret. DATABASE_URL/FARMER_DATABASE_URL have no
+application consumer: remove them during the reviewed deployment; never print
+their values.
 
 ## Staff sign-in (IAM)
 

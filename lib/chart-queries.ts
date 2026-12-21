@@ -6,4 +6,5 @@ export interface ChartFilters {
   woreda?: string
   kebele?: string
   category?: string
+  recordState?: string
 }

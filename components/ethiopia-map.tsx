@@ -1183,13 +1183,9 @@ function buildRampLabels(
 ): string[] {
   if (!breaks) return ['0', '—', '—', '—', '—'];
   const [b0, b1, b2] = breaks;
-  return [
-    '0',
-    `1 – ${format(b0)}`,
-    `${format(b0 + 1)} – ${format(b1)}`,
-    `${format(b1 + 1)} – ${format(b2)}`,
-    `${format(b2 + 1)}+`,
-  ];
+  // A band of one value reads "4", not "4 – 4"; an empty band reads "—".
+  const band = (from: number, to: number) => from > to ? '—' : from === to ? format(to) : `${format(from)} – ${format(to)}`;
+  return ['0', band(1, b0), band(b0 + 1, b1), band(b1 + 1, b2), `${format(b2 + 1)}+`];
 }
 
 // Helper for compact number formatting in the list

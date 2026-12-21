@@ -1,4 +1,4 @@
-// A2C, Grievance and DA aggregate services. The BFF has no registry client
+// A2C, Grievance, DA and registry aggregate services. The BFF has no registry client
 // or database credentials; this catalog is the complete route allowlist.
 //
 // Every service implements the same contract:
@@ -130,6 +130,25 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       clientSecretEnv: 'DA_DASHBOARD_CLIENT_SECRET',
     },
     viewerRolesEnv: 'DA_DASHBOARD_VIEWER_ROLES',
+  },
+  {
+    // The farmer registry's dashboard API (reporting views, refreshed on a schedule). Like
+    // DA it accepts only a service account with charts:read, the registry dashboard's own.
+    id: 'farmer-registry',
+    urlEnv: 'FARMER_REGISTRY_DASHBOARD_API_URL',
+    filters: ['region', 'zone', 'woreda', 'kebele', 'recordState'],
+    charts: [
+      'farmerKpis', 'farmersByRegion', 'farmersByZone', 'farmersByWoreda', 'farmersByKebele',
+      'farmersByFarmerId', 'farmersByGender', 'farmersByType', 'farmersByAgeAndGender', 'farmersByEducation',
+      'landTenureSplit', 'registryTrendByMonth', 'registryCoverage', 'farmersByRecordState',
+      'farmersByImportStatus', 'farmersByPsnpStatus',
+    ],
+    systemLogin: {
+      tokenUrlEnv: 'FARMER_REGISTRY_DASHBOARD_TOKEN_URL',
+      clientIdEnv: 'FARMER_REGISTRY_DASHBOARD_CLIENT_ID',
+      clientSecretEnv: 'FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET',
+    },
+    viewerRolesEnv: 'FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES',
   },
 ]
 
