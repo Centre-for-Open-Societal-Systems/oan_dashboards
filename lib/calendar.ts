@@ -17,7 +17,8 @@ export const isCalendar = (value: unknown): value is Calendar => CALENDARS.some(
 // Julian day number of 1 Meskerem of year 0 (E.C.); the year arithmetic below counts from it.
 const JDN_OFFSET = 1723856
 
-const MONTHS: Record<Calendar, Record<Language, string[]>> = {
+// Month names per language; a language without its own uses the English ones.
+const MONTHS: Record<Calendar, Partial<Record<Language, string[]>> & { en: string[] }> = {
   gregorian: {
     en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     am: ["ጃን", "ፌብ", "ማርች", "ኤፕሪ", "ሜይ", "ጁን", "ጁላይ", "ኦገስ", "ሴፕቴ", "ኦክቶ", "ኖቬም", "ዲሴም"],
@@ -49,14 +50,15 @@ function jdnToEthiopian(jdn: number) {
  * Anything else is returned as it is.
  */
 export function formatDate(value: string, calendar: Calendar, language: Language, { year = true } = {}) {
+  const names = (of: Calendar) => MONTHS[of][language] ?? MONTHS[of].en
   // A2C sends a month name alone ("Jul") until it returns year-month keys.
   const named = MONTHS.gregorian.en.indexOf(value)
-  if (named >= 0) return MONTHS.gregorian[language][named]
+  if (named >= 0) return names("gregorian")[named]
   const month = value.match(/^(\d{4})-(\d{2})$/)
-  if (month) return `${MONTHS.gregorian[language][Number(month[2]) - 1]} ${month[1]}`
+  if (month) return `${names("gregorian")[Number(month[2]) - 1]} ${month[1]}`
   const day = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/)
   if (!day) return value
   const [gy, gm, gd] = day.slice(1).map(Number)
   const [y, m, d] = calendar === "ethiopian" ? jdnToEthiopian(gregorianToJdn(gy, gm, gd)) : [gy, gm, gd]
-  return `${d} ${MONTHS[calendar][language][m - 1]}${year ? ` ${y}` : ""}`
+  return `${d} ${names(calendar)[m - 1]}${year ? ` ${y}` : ""}`
 }
