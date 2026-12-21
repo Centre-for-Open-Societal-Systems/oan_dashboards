@@ -1,8 +1,8 @@
 # Architecture
 
 The browser loads A2C or Grievance from the public Next.js application. Its
-Elysia BFF calls the selected service over HTTP and caches aggregate rows. It
-has no database connection or registry API client. Map files contain public
+BFF (Next.js route handlers under `app/api`) calls the selected service over
+HTTP. It has no database connection or registry API client. Map files contain public
 administrative boundaries, not registry records.
 
 `server/dashboard-services.ts` is the complete chart allow-list, with only
