@@ -150,6 +150,23 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
     },
     viewerRolesEnv: 'FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES',
   },
+  {
+    // The crop sown registry's dashboard API, read like the farmer registry's.
+    id: 'crop-sown-registry',
+    urlEnv: 'CROPSOWN_REGISTRY_DASHBOARD_API_URL',
+    filters: ['region', 'zone', 'woreda', 'kebele', 'recordState'],
+    charts: [
+      'cropKpis', 'cropAreaByCrop', 'cropAreaByRegion', 'cropAreaByZone', 'cropAreaByWoreda', 'cropAreaByKebele',
+      'cropTopWoredas', 'cropLandTenureSplit', 'cropBySeason', 'cropTrendByMonth', 'cropByStatus', 'cropByLifecycleStage',
+      'cropByRecordState', 'cropPlannedVsActual', 'cropProductivity', 'cropForecast',
+    ],
+    systemLogin: {
+      tokenUrlEnv: 'CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL',
+      clientIdEnv: 'CROPSOWN_REGISTRY_DASHBOARD_CLIENT_ID',
+      clientSecretEnv: 'CROPSOWN_REGISTRY_DASHBOARD_CLIENT_SECRET',
+    },
+    viewerRolesEnv: 'CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES',
+  },
 ]
 
 const SERVICE_BY_CHART = new Map<string, DashboardService>(

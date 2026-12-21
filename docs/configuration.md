@@ -21,6 +21,7 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | FARMER_REGISTRY_DASHBOARD_CLIENT_ID | Keycloak client of its service account, farmer-registry-dashboard (role charts:read on farmer-registry-dashboard-api) |
 | FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
 | FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES | Viewer roles that may open Farmer Registry; the chart default is `farmer-registry-dashboard:Dashboard Viewer`; unset hides it |
+| CROPSOWN_REGISTRY_DASHBOARD_API_URL, _TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET, _VIEWER_ROLES | The same for Crop Sown Registry (client cropsown-registry-dashboard, role charts:read on cropsown-registry-dashboard-api) |
 | DASHBOARD_CACHE_TTL_SECONDS | Shared row refresh TTL, default 900, minimum 60 |
 
 The `helm/oan-dashboards` chart supplies service URLs through dashboardServices
