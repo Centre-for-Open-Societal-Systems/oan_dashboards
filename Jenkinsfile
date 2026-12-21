@@ -137,7 +137,7 @@ pipeline {
                 // host directly. The gateway exposes the REST API as /v1/..., hence
                 // the charts path. Empty hides that dashboard: staging has no A2C
                 // gateway reachable from its cluster yet.
-                A2C_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://a2c-develop-gateway.oanstaging.com'}"
+                A2C_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://a2c-service.development.oanstaging.com'}"
                 A2C_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
                 // The grievance service the Grievance Redress dashboard reads (its
                 // public charts API, at the default /api/v1/charts). Empty hides that
