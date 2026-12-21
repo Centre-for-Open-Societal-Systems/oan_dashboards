@@ -34,6 +34,9 @@ dashboardServices:
   # The grievance service's base URL. Left empty, the Grievance Redress
   # dashboard is not offered; set it per environment.
   GRIEVANCE_DASHBOARD_API_URL: ""
+  # Path of the grievance charts under that URL. Empty means /api/v1/charts (Frappe
+  # directly); set /v1/charts when the URL is grievance's APISIX gateway.
+  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: ""
 
 # Staff sign-in through the registry's IAM (staff portal API). The app must be
 # served under IAM's cookie domain, or the browser never sends it IAM's session

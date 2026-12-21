@@ -137,12 +137,13 @@ pipeline {
                 // host directly. The gateway exposes the REST API as /v1/..., hence
                 // the charts path. Empty hides that dashboard: staging has no A2C
                 // gateway reachable from its cluster yet.
-                A2C_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://a2c-develop-gateway.oanstaging.com'}"
-                A2C_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
-                // The grievance service the Grievance Redress dashboard reads (its
-                // public charts API, at the default /api/v1/charts). Empty hides that
-                // dashboard: staging has no grievance deploy reachable yet.
-                GRIEVANCE_DASHBOARD_API_URL   = "${env.BRANCH_NAME == 'staging' ? '' : 'https://grievance-dev.oanstaging.com'}"
+                A2C_DASHBOARD_API_URL               = "${env.BRANCH_NAME == 'staging' ? '' : 'https://a2c-service.development.oanstaging.com'}"
+                A2C_DASHBOARD_API_CHARTS_PATH       = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
+                // The grievance service the Grievance Redress dashboard reads, through
+                // its APISIX gateway (/v1/charts). Empty hides that dashboard: staging
+                // has no grievance deploy reachable yet.
+                GRIEVANCE_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://grievance-service.development.oanstaging.com'}"
+                GRIEVANCE_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
                 // develop's values above are also in values-dev.yaml, which its deploy uses: keep them in step.
             }
             stages {
@@ -206,11 +207,11 @@ pipeline {
                                 # enforces the dashboards' key (the smoke test proves the key).
                                 if [ -n "${GRIEVANCE_DASHBOARD_API_URL}" ]; then
                                     echo "=== Grievance charts check ==="
-                                    GRV_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${GRIEVANCE_DASHBOARD_API_URL}/api/v1/charts/grvKpis")
+                                    GRV_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${GRIEVANCE_DASHBOARD_API_URL}${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}/grvKpis")
                                     echo "\$GRV_HEADERS" | grep -iE '^(HTTP/|server:|via:)'
                                     if ! echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ 200'; then
                                         echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (401|403)' && echo "\$GRV_HEADERS" | grep -qiE '^server:.*apisix' \
-                                            || { echo "Grievance charts did not answer at ${GRIEVANCE_DASHBOARD_API_URL}/api/v1/charts"; exit 1; }
+                                            || { echo "Grievance charts did not answer at ${GRIEVANCE_DASHBOARD_API_URL}${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}"; exit 1; }
                                     fi
                                 fi
                                 if [ "${env.BRANCH_NAME}" = develop ]; then
@@ -231,6 +232,7 @@ dashboardServices:
   A2C_DASHBOARD_API_URL: "${A2C_DASHBOARD_API_URL}"
   A2C_DASHBOARD_API_CHARTS_PATH: "${A2C_DASHBOARD_API_CHARTS_PATH}"
   GRIEVANCE_DASHBOARD_API_URL: "${GRIEVANCE_DASHBOARD_API_URL}"
+  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: "${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}"
 serviceKeysSecret: oan-dashboards-service-keys
 iam:
   url: https://staff-iam.qa.oanstaging.com
