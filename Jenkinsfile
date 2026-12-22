@@ -144,6 +144,11 @@ pipeline {
                 // has no grievance deploy reachable yet.
                 GRIEVANCE_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://grievance-service.development.oanstaging.com'}"
                 GRIEVANCE_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
+                // Dashboards this deployment offers, by id (see docs/configuration.md). Both
+                // empty: every dashboard whose service is configured. develop reads its own
+                // from helm/oan-dashboards/values-dev.yaml.
+                DASHBOARDS_ENABLED                  = ''
+                DASHBOARDS_DISABLED                 = ''
                 // develop's values above are also in values-dev.yaml, which its deploy uses: keep them in step.
             }
             stages {
@@ -233,6 +238,8 @@ dashboardServices:
   A2C_DASHBOARD_API_CHARTS_PATH: "${A2C_DASHBOARD_API_CHARTS_PATH}"
   GRIEVANCE_DASHBOARD_API_URL: "${GRIEVANCE_DASHBOARD_API_URL}"
   GRIEVANCE_DASHBOARD_API_CHARTS_PATH: "${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}"
+  DASHBOARDS_ENABLED: "${DASHBOARDS_ENABLED}"
+  DASHBOARDS_DISABLED: "${DASHBOARDS_DISABLED}"
 serviceKeysSecret: oan-dashboards-service-keys
 iam:
   url: https://staff-iam.qa.oanstaging.com
