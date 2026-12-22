@@ -4,20 +4,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { createServer } = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
-const Module = require('node:module');
-const ts = require('typescript');
-
-const root = path.resolve(__dirname, '..');
-const originalResolve = Module._resolveFilename;
-Module._resolveFilename = function (name, parent, ...args) {
-  return originalResolve.call(this, name.startsWith('@/') ? path.join(root, name.slice(2)) : name, parent, ...args);
-};
-require.extensions['.ts'] = (mod, filename) => mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
-  fileName: filename,
-}).outputText, filename);
+const { app } = require('./route-harness.cjs');
 
 test('chart routes forward the viewer bearer token and do not share a cross-user row cache', async () => {
   const seen = [];
@@ -36,9 +23,6 @@ test('chart routes forward the viewer bearer token and do not share a cross-user
   delete process.env.A2C_DASHBOARD_API_URL;
 
   try {
-    const { createElysiaApp } = require('../server/elysia-app.ts');
-    const app = createElysiaApp('/api');
-
     const resA = await app.fetch(new Request('http://review/api/charts?charts=grvKpis', {
       headers: { cookie: 'X-Access-Token=user-token-a' },
     }));

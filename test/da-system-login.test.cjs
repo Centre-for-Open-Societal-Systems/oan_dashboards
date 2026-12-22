@@ -4,21 +4,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { createServer } = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
-const Module = require('node:module');
-const ts = require('typescript');
 const { generateKeyPairSync, sign } = require('node:crypto');
-
-const root = path.resolve(__dirname, '..');
-const originalResolve = Module._resolveFilename;
-Module._resolveFilename = function (name, parent, ...args) {
-  return originalResolve.call(this, name.startsWith('@/') ? path.join(root, name.slice(2)) : name, parent, ...args);
-};
-require.extensions['.ts'] = (mod, filename) => mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
-  fileName: filename,
-}).outputText, filename);
+const { app } = require('./route-harness.cjs');
 
 const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 const realmKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -69,8 +56,6 @@ test('DA charts use the service account and are offered only to listed viewer ro
   Object.assign(process.env, ENV, { DA_DASHBOARD_API_URL: base, DA_DASHBOARD_TOKEN_URL: `${base}${REALM}/protocol/openid-connect/token` });
 
   try {
-    const { createElysiaApp } = require('../server/elysia-app.ts');
-    const app = createElysiaApp('/api');
     const get = (url, token) => app.fetch(new Request(`http://review${url}`, { headers: { cookie: `X-Access-Token=${token}` } }));
 
     const allowed = viewer(['da-viewer']);
