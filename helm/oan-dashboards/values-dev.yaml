@@ -10,6 +10,13 @@ dashboardServices:
   A2C_DASHBOARD_API_CHARTS_PATH: /v1/charts
   GRIEVANCE_DASHBOARD_API_URL: https://grievance-service.development.oanstaging.com
   GRIEVANCE_DASHBOARD_API_CHARTS_PATH: /v1/charts
+  # In-cluster dashboard APIs of the three registries on New Dev; their client secrets are in serviceKeysSecret.
+  FARMER_REGISTRY_DASHBOARD_API_URL: http://farmer-registry-dashboard-api.farmer
+  FARMER_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
+  CROPSOWN_REGISTRY_DASHBOARD_API_URL: http://cropsown-registry-dashboard-api.crop
+  CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
+  LIVESTOCK_REGISTRY_DASHBOARD_API_URL: http://livestock-registry-dashboard-api.livestock
+  LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
   # Dashboards offered on this environment; empty offers every configured one. Set
   # DASHBOARDS_DISABLED (e.g. "da") or DASHBOARDS_ENABLED (e.g. "a2c,grievance") to switch some off.
   DASHBOARDS_ENABLED: ""
