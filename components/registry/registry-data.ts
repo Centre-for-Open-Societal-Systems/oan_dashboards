@@ -1,16 +1,19 @@
-// Shared data shaping for the Crop Sown and Livestock registry dashboards.
+// Shared data shaping for the registry dashboards.
 
 import { useEffect, useMemo, useState } from "react"
+import type { Params } from "@/lib/i18n"
 
 export interface RegistryFilters {
   region: string
   zone: string
   woreda: string
   kebele: string
-  farmerType: string
   recordState: string
-  farmingType: string
 }
+
+export const EMPTY_REGISTRY_FILTERS: RegistryFilters = { region: "all", zone: "all", woreda: "all", kebele: "all", recordState: "all" }
+
+type Translate = (text: string, params?: Params) => string
 
 export interface TrendPoint {
   period: string
@@ -42,21 +45,20 @@ export function ageBandLabel(band: string): string {
   return AGE_BAND_LABELS[band] ?? band
 }
 
-// landTenureSplit returns the registry's land_ownership_type enum.
-const TENURE_LABELS: Record<string, string> = {
-  OWNER: "Owner",
-  TENANT: "Tenant",
-  CROP_SHARE: "Crop share",
-  UNKNOWN: "Unknown",
+/**
+ * English label for a registry code ("CROP_SHARE", "read_write" -> "Crop share", "Read write"),
+ * ready for tx. Text that is not a code (mixed case, spaces) is returned as it is.
+ */
+export function codeLabel(value: unknown, prefix?: RegExp): string {
+  const text = String(value ?? "").trim()
+  if (!text) return "Unknown"
+  if (!/^[A-Z0-9_]+$|^[a-z0-9_]+$/.test(text)) return text
+  const words = (prefix ? text.replace(prefix, "") : text).replace(/_/g, " ").toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-export function tenureLabel(value: unknown): string {
-  const key = String(value || "UNKNOWN")
-  return TENURE_LABELS[key] ?? key
-}
-
-// cropLandTenureSplit returns the registry's own label plus its lookup key
-// (OWNERSHIP_TYPE_OWNER, …); colour by the key so relabelling cannot recolour.
+// The kind of land tenure behind a registry code (OWNER, OWNERSHIP_TYPE_OWNER, crop_share, …),
+// so a relabelled type keeps its colour.
 export function ownershipKind(code: unknown): "Owner" | "Tenant" | "Crop share" | "Unknown" | null {
   const key = String(code || "UNKNOWN").toUpperCase().replace(/^OWNERSHIP_TYPE_/, "")
   if (key === "OWNER") return "Owner"
@@ -66,32 +68,10 @@ export function ownershipKind(code: unknown): "Owner" | "Tenant" | "Crop share" 
   return null
 }
 
-// herdHealthSplit returns the livestock registry's health_status codes.
-const HERD_HEALTH_LABELS: Record<string, string> = {
-  HEALTHY: "Healthy",
-  SICK: "Sick",
-  QUARANTINED: "Quarantined",
-  DECEASED: "Deceased",
-  UNKNOWN: "Unknown",
-}
-
-export function herdHealthLabel(value: unknown): string {
-  const key = String(value || "UNKNOWN").toUpperCase()
-  return HERD_HEALTH_LABELS[key] ?? key
-}
-
-/** "2025-07" -> "Jul 2025" */
-export function monthLabel(period: string): string {
-  const [year, month] = String(period || "").split("-")
-  const index = Number(month) - 1
-  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-  return names[index] ? `${names[index]} ${year}` : period
-}
-
-export function useRegistryTrend(rows: any[] | undefined): { series: TrendPoint[] } {
+export function useRegistryTrend(rows: Record<string, unknown>[] | undefined): { series: TrendPoint[] } {
   const series = useMemo<TrendPoint[]>(() => {
     return (rows || [])
-      .map((row: any) => {
+      .map(row => {
         const farmers = toNumber(row.farmers)
         const totalArea = toNumber(row.total_area)
         return {
@@ -111,11 +91,13 @@ export function useRegistryTrend(rows: any[] | undefined): { series: TrendPoint[
 /**
  * Derives a 12-point sparkline plus a period-over-period delta from a monthly
  * series. Cumulative metrics (stock, e.g. hectares registered to date) climb,
- * while rate metrics (e.g. average plot size) are plotted as-is.
+ * and their delta compares what was added in the two periods; rate metrics
+ * (e.g. average plot size) are plotted and compared as-is.
  */
 export function buildTrend(
   series: TrendPoint[],
   key: keyof Omit<TrendPoint, "period">,
+  tx: Translate,
   { cumulative = false }: { cumulative?: boolean } = {}
 ): { spark: number[]; delta?: { percent: number; note: string } } {
   if (series.length < 2) return { spark: [] }
@@ -148,7 +130,9 @@ export function buildTrend(
     spark,
     delta: {
       percent: ((recentValue - previousValue) / previousValue) * 100,
-      note: `vs previous ${window} months`,
+      note: window === 1
+        ? tx(cumulative ? "New in the latest month vs the month before" : "Latest month vs the month before")
+        : tx(cumulative ? "New in the last {n} months vs the {n} before" : "Last {n} months vs the {n} before", { n: window }),
     },
   }
 }

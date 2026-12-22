@@ -1,6 +1,6 @@
 # Dashboard services
 
-Only A2C, Grievance and DA field visits are supported. Their chart IDs, accepted
+Only A2C, Grievance, DA field visits and the registries' dashboard APIs are supported. Their chart IDs, accepted
 filters and gateway header options are declared in `server/dashboard-services.ts`.
 
 Each call returns aggregate JSON rows, optionally inside a `data` envelope.
@@ -17,6 +17,14 @@ token there. Who may open the DA dashboard is decided by the viewer's own IAM
 roles, listed in `DA_DASHBOARD_VIEWER_ROLES`; the viewer's token is checked
 against the keys of the staff realm in `DA_DASHBOARD_TOKEN_URL` first.
 
-Do not add registry services, SQL or database credentials here. The per-registry
-dashboards and APIs are deployed by the owning registry CI/Helm. Unknown chart
-IDs return 404 even if old registry service URL variables are still present.
+The registries are read through their own dashboard APIs, which the registry
+teams deploy and which hold the database credentials. They accept only a service
+account, so they are read like DA: the BFF signs in with the Keycloak client of
+the registry's own dashboard (`<registry>-registry-dashboard`, role `charts:read`
+on the dashboard API), and the viewer's IAM roles decide who may open each one
+(by default the role that opens the registry's own dashboard). The registries'
+filters (region, zone, woreda, kebele) come from Master Data, through
+`/api/locations/<level>?parent=<code>`. The registry APIs send monthly totals in
+Gregorian months only.
+
+Do not add SQL or database credentials here. Unknown chart IDs return 404.
