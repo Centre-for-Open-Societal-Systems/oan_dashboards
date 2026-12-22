@@ -34,6 +34,26 @@ dashboardServices:
   # The grievance service's base URL. Left empty, the Grievance Redress
   # dashboard is not offered; set it per environment.
   GRIEVANCE_DASHBOARD_API_URL: ""
+  # Path of the grievance charts under that URL. Empty means /api/v1/charts (Frappe
+  # directly); set /v1/charts when the URL is grievance's APISIX gateway.
+  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: ""
+  # Optional service accounts for A2C and Grievance (Keycloak client credentials; the
+  # client secrets, A2C_DASHBOARD_CLIENT_SECRET and GRIEVANCE_DASHBOARD_CLIENT_SECRET,
+  # go in serviceKeysSecret). With token URL, client id and secret all set, the service is
+  # read with that account and a viewer needs a role listed in *_VIEWER_ROLES. Otherwise
+  # the viewer's own token is forwarded and the service decides who may see it.
+  A2C_DASHBOARD_TOKEN_URL: ""
+  A2C_DASHBOARD_CLIENT_ID: ""
+  A2C_DASHBOARD_VIEWER_ROLES: ""
+  GRIEVANCE_DASHBOARD_TOKEN_URL: ""
+  GRIEVANCE_DASHBOARD_CLIENT_ID: ""
+  GRIEVANCE_DASHBOARD_VIEWER_ROLES: ""
+  # Which dashboards this deployment offers, by id: a2c, grievance, da, farmer-registry,
+  # crop-sown-registry, livestock-registry. DASHBOARDS_ENABLED, when set, lists the only
+  # ones offered; DASHBOARDS_DISABLED lists ones to leave out. Both empty: every dashboard
+  # whose service is configured. A switched-off dashboard is hidden and its API answers 404.
+  DASHBOARDS_ENABLED: ""
+  DASHBOARDS_DISABLED: ""
   # The DA services' base URL. The DA Field Visits dashboard also needs the service
   # account below and DA_DASHBOARD_CLIENT_SECRET in serviceKeysSecret.
   DA_DASHBOARD_API_URL: ""
@@ -43,6 +63,26 @@ dashboardServices:
   # Viewer roles that may open the DA dashboard, comma-separated: "role" for a realm
   # role, "client:role" for a client role. Empty: nobody.
   DA_DASHBOARD_VIEWER_ROLES: ""
+  # The farmer registry's dashboard API. The Farmer Registry dashboard also needs the
+  # registry dashboard's Keycloak client below (charts:read on farmer-registry-dashboard-api)
+  # and FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET in serviceKeysSecret.
+  FARMER_REGISTRY_DASHBOARD_API_URL: ""
+  FARMER_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  FARMER_REGISTRY_DASHBOARD_CLIENT_ID: farmer-registry-dashboard
+  # The role that opens the registry's own dashboard today.
+  FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES: "farmer-registry-dashboard:Dashboard Viewer"
+  # The same for the Crop Sown Registry dashboard (CROPSOWN_REGISTRY_DASHBOARD_CLIENT_SECRET
+  # in serviceKeysSecret).
+  CROPSOWN_REGISTRY_DASHBOARD_API_URL: ""
+  CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  CROPSOWN_REGISTRY_DASHBOARD_CLIENT_ID: cropsown-registry-dashboard
+  CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES: "cropsown-registry-dashboard:Dashboard Viewer"
+  # The same for the Livestock Registry dashboard (LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_SECRET
+  # in serviceKeysSecret).
+  LIVESTOCK_REGISTRY_DASHBOARD_API_URL: ""
+  LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_ID: livestock-registry-dashboard
+  LIVESTOCK_REGISTRY_DASHBOARD_VIEWER_ROLES: "livestock-registry-dashboard:Dashboard Viewer"
 
 # Staff sign-in through the registry's IAM (staff portal API). The app must be
 # served under IAM's cookie domain, or the browser never sends it IAM's session
@@ -79,8 +119,8 @@ env: {}
 envFrom: []
 
 # Secret holding the API keys the services' APISIX gateways expect, one variable
-# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY), and the DA
-# service account's DA_DASHBOARD_CLIENT_SECRET. Created once
+# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY), and the service
+# accounts' secrets (DA_DASHBOARD_CLIENT_SECRET, <REGISTRY>_DASHBOARD_CLIENT_SECRET). Created once
 # per cluster by an admin (deploy/k8s/service-keys-secret.example.yaml), since the
 # deploy role cannot update Secrets; mounted optionally, so it may not exist yet.
 serviceKeysSecret: ""

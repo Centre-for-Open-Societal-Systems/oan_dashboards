@@ -10,7 +10,6 @@
     "test": "node --test --test-isolation=none test/*.test.cjs"
   },
   "dependencies": {
-    "@elysiajs/cors": "^1.1.0",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-alert-dialog": "latest",
     "@radix-ui/react-aspect-ratio": "latest",
@@ -45,7 +44,6 @@
     "clsx": "^2.1.1",
     "cmdk": "latest",
     "date-fns": "4.1.0",
-    "elysia": "^1.1.21",
     "embla-carousel-react": "latest",
     "geist": "latest",
     "html-to-image": "^1.11.11",

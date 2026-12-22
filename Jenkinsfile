@@ -115,10 +115,10 @@ pipeline {
 
         stage('Release') {
             // develop -> dev cluster, staging -> staging cluster; other branches only
-            // build and push. Same credentials as the farmer registry deploy: each is
-            // a kubeconfig for far:farmer-ci on that cluster, which
-            // deploy/k8s/commons-deploy-rbac.yaml lets deploy this release into
-            // commons and nothing more. The release creates everything else it
+            // build and push. Dev uses oan-dashboards-dev-kubeconfig, a kubeconfig for
+            // commons/oan-dashboards-deployer (deploy/k8s/oan-dashboards-deployer-rbac.yaml);
+            // staging still uses far:farmer-ci, which deploy/k8s/commons-deploy-rbac.yaml
+            // lets deploy this release into commons and nothing more. The release creates everything else it
             // needs, including its ECR pull secret.
             when {
                 beforeAgent true
@@ -130,19 +130,25 @@ pipeline {
             // The deploy agent has helm, git and python3 for the oan-helm scripts.
             agent { label 'oan-ci-deploy' }
             environment {
-                KUBECONFIG_CREDENTIAL = "${env.BRANCH_NAME == 'staging' ? 'staging-farmer-kubeconfig' : 'gen2-dev-kubeconfig'}"
+                KUBECONFIG_CREDENTIAL = "${env.BRANCH_NAME == 'staging' ? 'staging-farmer-kubeconfig' : 'oan-dashboards-dev-kubeconfig'}"
                 PUBLIC_HOST           = "${env.BRANCH_NAME == 'staging' ? 'oan-dashboard.oanstaging.com' : 'oan-dashboard.development.oanstaging.com'}"
                 // The A2C platform the Access to Credit dashboard reads (its public
                 // charts API), always through A2C's APISIX gateway, never the backend
                 // host directly. The gateway exposes the REST API as /v1/..., hence
                 // the charts path. Empty hides that dashboard: staging has no A2C
                 // gateway reachable from its cluster yet.
-                A2C_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://a2c-develop-gateway.oanstaging.com'}"
-                A2C_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
-                // The grievance service the Grievance Redress dashboard reads (its
-                // public charts API, at the default /api/v1/charts). Empty hides that
-                // dashboard: staging has no grievance deploy reachable yet.
-                GRIEVANCE_DASHBOARD_API_URL   = "${env.BRANCH_NAME == 'staging' ? '' : 'https://grievance-dev.oanstaging.com'}"
+                A2C_DASHBOARD_API_URL               = "${env.BRANCH_NAME == 'staging' ? '' : 'https://a2c-service.development.oanstaging.com'}"
+                A2C_DASHBOARD_API_CHARTS_PATH       = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
+                // The grievance service the Grievance Redress dashboard reads, through
+                // its APISIX gateway (/v1/charts). Empty hides that dashboard: staging
+                // has no grievance deploy reachable yet.
+                GRIEVANCE_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://grievance-service.development.oanstaging.com'}"
+                GRIEVANCE_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
+                // Dashboards this deployment offers, by id (see docs/configuration.md). Both
+                // empty: every dashboard whose service is configured. develop reads its own
+                // from helm/oan-dashboards/values-dev.yaml.
+                DASHBOARDS_ENABLED                  = ''
+                DASHBOARDS_DISABLED                 = ''
                 // develop's values above are also in values-dev.yaml, which its deploy uses: keep them in step.
             }
             stages {
@@ -206,11 +212,11 @@ pipeline {
                                 # enforces the dashboards' key (the smoke test proves the key).
                                 if [ -n "${GRIEVANCE_DASHBOARD_API_URL}" ]; then
                                     echo "=== Grievance charts check ==="
-                                    GRV_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${GRIEVANCE_DASHBOARD_API_URL}/api/v1/charts/grvKpis")
+                                    GRV_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${GRIEVANCE_DASHBOARD_API_URL}${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}/grvKpis")
                                     echo "\$GRV_HEADERS" | grep -iE '^(HTTP/|server:|via:)'
                                     if ! echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ 200'; then
                                         echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (401|403)' && echo "\$GRV_HEADERS" | grep -qiE '^server:.*apisix' \
-                                            || { echo "Grievance charts did not answer at ${GRIEVANCE_DASHBOARD_API_URL}/api/v1/charts"; exit 1; }
+                                            || { echo "Grievance charts did not answer at ${GRIEVANCE_DASHBOARD_API_URL}${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}"; exit 1; }
                                     fi
                                 fi
                                 if [ "${env.BRANCH_NAME}" = develop ]; then
@@ -231,6 +237,9 @@ dashboardServices:
   A2C_DASHBOARD_API_URL: "${A2C_DASHBOARD_API_URL}"
   A2C_DASHBOARD_API_CHARTS_PATH: "${A2C_DASHBOARD_API_CHARTS_PATH}"
   GRIEVANCE_DASHBOARD_API_URL: "${GRIEVANCE_DASHBOARD_API_URL}"
+  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: "${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}"
+  DASHBOARDS_ENABLED: "${DASHBOARDS_ENABLED}"
+  DASHBOARDS_DISABLED: "${DASHBOARDS_DISABLED}"
 serviceKeysSecret: oan-dashboards-service-keys
 iam:
   url: https://staff-iam.qa.oanstaging.com
