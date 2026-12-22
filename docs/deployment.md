@@ -71,7 +71,7 @@ URL. The Jenkinsfile sets both per branch:
 
 | Branch | `A2C_DASHBOARD_API_URL` | `A2C_DASHBOARD_API_CHARTS_PATH` |
 | --- | --- | --- |
-| `develop` | `https://a2c-develop-gateway.oanstaging.com` (APISIX in front of the A2C `develop` deploy) | `/v1/charts` |
+| `develop` | `https://a2c-service.development.oanstaging.com` (APISIX in front of the A2C `develop` deploy) | `/v1/charts` |
 | `staging` | empty, so the dashboard is hidden: no A2C gateway is reachable from the staging cluster yet | empty |
 
 **Gateway check.** Before the Helm deploy, where an A2C URL is set, the pipeline requests
