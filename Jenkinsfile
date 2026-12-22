@@ -200,23 +200,23 @@ pipeline {
                                 # straight from the backend, and that the charts route is live:
                                 # 200, or 401/403 once the gateway enforces the dashboards' key
                                 # (this check holds no key; the smoke test below uses the real one).
-                                if [ -n "${A2C_DASHBOARD_API_URL}" ]; then
+                                if [ -n "${env.A2C_DASHBOARD_API_URL ?: ''}" ]; then
                                     echo "=== A2C gateway check ==="
-                                    A2C_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${A2C_DASHBOARD_API_URL}${A2C_DASHBOARD_API_CHARTS_PATH}/a2cKpis")
+                                    A2C_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${env.A2C_DASHBOARD_API_URL ?: ''}${env.A2C_DASHBOARD_API_CHARTS_PATH ?: ''}/a2cKpis")
                                     echo "\$A2C_HEADERS" | grep -iE '^(HTTP/|server:|via:)'
-                                    echo "\$A2C_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (200|401|403)' || { echo "A2C charts did not answer at ${A2C_DASHBOARD_API_URL}${A2C_DASHBOARD_API_CHARTS_PATH}"; exit 1; }
-                                    echo "\$A2C_HEADERS" | grep -qiE '^server:.*apisix' || { echo "${A2C_DASHBOARD_API_URL} does not go through APISIX"; exit 1; }
+                                    echo "\$A2C_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (200|401|403)' || { echo "A2C charts did not answer at ${env.A2C_DASHBOARD_API_URL ?: ''}${env.A2C_DASHBOARD_API_CHARTS_PATH ?: ''}"; exit 1; }
+                                    echo "\$A2C_HEADERS" | grep -qiE '^server:.*apisix' || { echo "${env.A2C_DASHBOARD_API_URL ?: ''} does not go through APISIX"; exit 1; }
                                 fi
                                 # The grievance charts must be live before a build that shows them
                                 # rolls: 200 from the service, or 401/403 from a APISIX gateway that
                                 # enforces the dashboards' key (the smoke test proves the key).
-                                if [ -n "${GRIEVANCE_DASHBOARD_API_URL}" ]; then
+                                if [ -n "${env.GRIEVANCE_DASHBOARD_API_URL ?: ''}" ]; then
                                     echo "=== Grievance charts check ==="
-                                    GRV_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${GRIEVANCE_DASHBOARD_API_URL}${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}/grvKpis")
+                                    GRV_HEADERS=\$(curl -sS -m 20 -o /dev/null -D - "${env.GRIEVANCE_DASHBOARD_API_URL ?: ''}${env.GRIEVANCE_DASHBOARD_API_CHARTS_PATH ?: ''}/grvKpis")
                                     echo "\$GRV_HEADERS" | grep -iE '^(HTTP/|server:|via:)'
                                     if ! echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ 200'; then
                                         echo "\$GRV_HEADERS" | grep -qiE '^HTTP/[0-9.]+ (401|403)' && echo "\$GRV_HEADERS" | grep -qiE '^server:.*apisix' \
-                                            || { echo "Grievance charts did not answer at ${GRIEVANCE_DASHBOARD_API_URL}${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}"; exit 1; }
+                                            || { echo "Grievance charts did not answer at ${env.GRIEVANCE_DASHBOARD_API_URL ?: ''}${env.GRIEVANCE_DASHBOARD_API_CHARTS_PATH ?: ''}"; exit 1; }
                                     fi
                                 fi
                                 if [ "${env.BRANCH_NAME}" = develop ]; then
@@ -234,12 +234,12 @@ ingress:
     enabled: true
     host: ${PUBLIC_HOST}
 dashboardServices:
-  A2C_DASHBOARD_API_URL: "${A2C_DASHBOARD_API_URL}"
-  A2C_DASHBOARD_API_CHARTS_PATH: "${A2C_DASHBOARD_API_CHARTS_PATH}"
-  GRIEVANCE_DASHBOARD_API_URL: "${GRIEVANCE_DASHBOARD_API_URL}"
-  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: "${GRIEVANCE_DASHBOARD_API_CHARTS_PATH}"
-  DASHBOARDS_ENABLED: "${DASHBOARDS_ENABLED}"
-  DASHBOARDS_DISABLED: "${DASHBOARDS_DISABLED}"
+  A2C_DASHBOARD_API_URL: "${env.A2C_DASHBOARD_API_URL ?: ''}"
+  A2C_DASHBOARD_API_CHARTS_PATH: "${env.A2C_DASHBOARD_API_CHARTS_PATH ?: ''}"
+  GRIEVANCE_DASHBOARD_API_URL: "${env.GRIEVANCE_DASHBOARD_API_URL ?: ''}"
+  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: "${env.GRIEVANCE_DASHBOARD_API_CHARTS_PATH ?: ''}"
+  DASHBOARDS_ENABLED: "${env.DASHBOARDS_ENABLED ?: ''}"
+  DASHBOARDS_DISABLED: "${env.DASHBOARDS_DISABLED ?: ''}"
 serviceKeysSecret: oan-dashboards-service-keys
 iam:
   url: https://staff-iam.qa.oanstaging.com
