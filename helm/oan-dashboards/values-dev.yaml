@@ -10,6 +10,10 @@ dashboardServices:
   A2C_DASHBOARD_API_CHARTS_PATH: /v1/charts
   GRIEVANCE_DASHBOARD_API_URL: https://grievance-service.development.oanstaging.com
   GRIEVANCE_DASHBOARD_API_CHARTS_PATH: /v1/charts
+  # Dashboards offered on this environment; empty offers every configured one. Set
+  # DASHBOARDS_DISABLED (e.g. "da") or DASHBOARDS_ENABLED (e.g. "a2c,grievance") to switch some off.
+  DASHBOARDS_ENABLED: ""
+  DASHBOARDS_DISABLED: ""
 serviceKeysSecret: oan-dashboards-service-keys
 # Staff sign-in. The host above sits under IAM's cookie domain, which sign-in needs.
 iam:

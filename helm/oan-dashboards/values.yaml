@@ -37,6 +37,23 @@ dashboardServices:
   # Path of the grievance charts under that URL. Empty means /api/v1/charts (Frappe
   # directly); set /v1/charts when the URL is grievance's APISIX gateway.
   GRIEVANCE_DASHBOARD_API_CHARTS_PATH: ""
+  # Optional service accounts for A2C and Grievance (Keycloak client credentials; the
+  # client secrets, A2C_DASHBOARD_CLIENT_SECRET and GRIEVANCE_DASHBOARD_CLIENT_SECRET,
+  # go in serviceKeysSecret). With token URL, client id and secret all set, the service is
+  # read with that account and a viewer needs a role listed in *_VIEWER_ROLES. Otherwise
+  # the viewer's own token is forwarded and the service decides who may see it.
+  A2C_DASHBOARD_TOKEN_URL: ""
+  A2C_DASHBOARD_CLIENT_ID: ""
+  A2C_DASHBOARD_VIEWER_ROLES: ""
+  GRIEVANCE_DASHBOARD_TOKEN_URL: ""
+  GRIEVANCE_DASHBOARD_CLIENT_ID: ""
+  GRIEVANCE_DASHBOARD_VIEWER_ROLES: ""
+  # Which dashboards this deployment offers, by id: a2c, grievance, da, farmer-registry,
+  # crop-sown-registry, livestock-registry. DASHBOARDS_ENABLED, when set, lists the only
+  # ones offered; DASHBOARDS_DISABLED lists ones to leave out. Both empty: every dashboard
+  # whose service is configured. A switched-off dashboard is hidden and its API answers 404.
+  DASHBOARDS_ENABLED: ""
+  DASHBOARDS_DISABLED: ""
   # The DA services' base URL. The DA Field Visits dashboard also needs the service
   # account below and DA_DASHBOARD_CLIENT_SECRET in serviceKeysSecret.
   DA_DASHBOARD_API_URL: ""
