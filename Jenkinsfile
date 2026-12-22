@@ -264,7 +264,7 @@ EOF
                                 # Every route but /api/health needs an IAM session, which this
                                 # test has none of: prove the gate is on instead of loading charts.
                                 STATUS=\$(kubectl get --raw "\$SVC/api/charts" 2>&1 || true)
-                                echo "\$STATUS" | grep -q 'Not signed in' \
+                                echo "\$STATUS" | grep -q 'You must be logged in to the server' \
                                     || { echo "Expected the IAM gate to answer 401 on /api/charts, got: \$STATUS"; exit 1; }
                                 echo "Deployed ${HELM_RELEASE} ${env.IMAGE_REF} -> https://${PUBLIC_HOST}"
                             """
