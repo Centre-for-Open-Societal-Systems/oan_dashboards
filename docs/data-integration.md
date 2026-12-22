@@ -1,6 +1,6 @@
 # Aggregate data integration
 
-The public BFF permits only the A2C and Grievance chart catalogs declared in
+The public BFF permits only the A2C, Grievance and DA chart catalogs declared in
 `server/dashboard-services.ts`. It forwards filters to the configured service,
 adds a server-side API key when configured, and caches aggregate chart rows.
 An unknown chart or a mixed batch containing an unknown chart returns 404

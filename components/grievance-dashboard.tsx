@@ -64,6 +64,7 @@ import {
 } from "@/components/registry/registry-ui"
 import { toNumber } from "@/components/registry/registry-data"
 import { ExportDataButton } from "@/components/registry/export-button"
+import { usePreferences } from "@/components/preferences-provider"
 
 const CHART_NAMES = [
   "grvKpis",
@@ -100,20 +101,6 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   Other: <CircleHelp className="h-3 w-3" />,
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-/** "2026-04" -> "Apr 26" */
-function monthLabel(key: string) {
-  const [year, month] = key.split("-")
-  return `${MONTHS[Number(month) - 1] ?? month} ${year?.slice(2) ?? ""}`
-}
-
-/** "2026-09-14" -> "14 Sep" */
-function weekLabel(key: string) {
-  const [, month, day] = key.split("-")
-  return `${Number(day)} ${MONTHS[Number(month) - 1] ?? month}`
-}
-
 /** One row of a chart, as the grievance service returns it. */
 type Row = Record<string, unknown>
 
@@ -122,6 +109,7 @@ function signed(value: number, digits = 1) {
 }
 
 export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
+  const { tx, t, date, calendar } = usePreferences()
   const { data, loading, error } = useChartGroupData(CHART_NAMES, filters)
   const charts = data?.data || {}
 
@@ -171,34 +159,35 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
     const backlog = new Map<string, number>()
     ;(charts.grvNetBacklogTrend || []).forEach((row: Row) => backlog.set(String(row.period), toNumber(row.backlog)))
     return (charts.grvMonthlyTrend || []).map((row: Row) => ({
-      month: monthLabel(String(row.month)),
+      month: date(String(row.month)),
       submitted: toNumber(row.submitted),
       resolved: toNumber(row.resolved),
       backlog: backlog.get(String(row.month)) ?? null,
     }))
-  }, [charts.grvMonthlyTrend, charts.grvNetBacklogTrend])
+  }, [charts.grvMonthlyTrend, charts.grvNetBacklogTrend, date])
 
   const weekly = useMemo(
     () =>
       (charts.grvWeeklyTrend || []).map((row: Row) => ({
-        week: weekLabel(String(row.week_start)),
+        week: date(String(row.week_start), { year: false }),
         received: toNumber(row.received),
         resolved: toNumber(row.resolved),
       })),
-    [charts.grvWeeklyTrend]
+    [charts.grvWeeklyTrend, date]
   )
 
   const statusSegments = useMemo(
     () =>
       (charts.grvStatusDistribution || [])
         .map((row: Row) => ({
-          name: String(row.status),
+          status: String(row.status),
+          name: tx(String(row.status)),
           value: toNumber(row.count),
           sub: formatFull(toNumber(row.count)),
           color: STATUS_COLORS[String(row.status)] || BRIGHT.blue,
         }))
         .filter((segment: { value: number }) => segment.value > 0),
-    [charts.grvStatusDistribution]
+    [charts.grvStatusDistribution, tx]
   )
 
   const categories = useMemo(
@@ -236,9 +225,9 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
 
   if (error) {
     return (
-      <RegistryCard title="Grievance Redress">
+      <RegistryCard title={tx("Grievance Redress")}>
         <div className="px-4 pb-5 pt-3 text-[12px]" style={{ color: REGISTRY_COLORS.red }}>
-          Failed to load grievance data: {error}
+          {tx("Failed to load grievance data: {error}", { error })}
         </div>
       </RegistryCard>
     )
@@ -257,11 +246,11 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           tint="blue"
           size="lg"
           value={formatFull(total)}
-          label="Total Grievances"
+          label={tx("Total Grievances")}
           note={
             totalDeltaPct === null || totalDeltaPct === undefined
-              ? "No earlier month to compare"
-              : `${signed(toNumber(totalDeltaPct))}% from last month`
+              ? tx("No earlier month to compare")
+              : tx("{value}% from last month", { value: signed(toNumber(totalDeltaPct)) })
           }
           loading={loading}
         />
@@ -272,8 +261,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           tint="violet"
           size="lg"
           value={formatFull(awaiting)}
-          label="Awaiting Action"
-          note={`+${formatFull(newThisWeek)} new this week`}
+          label={tx("Awaiting Action")}
+          note={tx("+{n} new this week", { n: formatFull(newThisWeek) })}
           loading={loading}
         />
         <RegistryStat
@@ -283,8 +272,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           tint="green"
           size="lg"
           value={formatFull(resolved)}
-          label="Resolved"
-          note={`+${formatFull(resolvedThisWeek)} resolved this week`}
+          label={tx("Resolved")}
+          note={tx("+{n} resolved this week", { n: formatFull(resolvedThisWeek) })}
           loading={loading}
         />
         <RegistryStat
@@ -295,8 +284,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           size="lg"
           value={formatFull(escalated)}
           valueColor={escalated > 0 ? BRIGHT.crimson : undefined}
-          label="Escalated"
-          note="Open cases past an SLA trigger"
+          label={tx("Escalated")}
+          note={tx("Open cases past an SLA trigger")}
           loading={loading}
         />
         <RegistryStat
@@ -306,8 +295,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           tint="amber"
           size="lg"
           value={formatFull(atRisk)}
-          label="Due Today / At Risk"
-          note="SLA deadline within 24 hours"
+          label={tx("Due Today / At Risk")}
+          note={tx("SLA deadline within 24 hours")}
           loading={loading}
         />
         <RegistryStat
@@ -318,8 +307,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           size="lg"
           value={formatFull(breached)}
           valueColor={breached > 0 ? BRIGHT.crimson : undefined}
-          label="SLA Breached"
-          note="Open cases past their deadline"
+          label={tx("SLA Breached")}
+          note={tx("Open cases past their deadline")}
           loading={loading}
         />
         <RegistryStat
@@ -329,8 +318,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           tint="teal"
           size="lg"
           value={formatFull(pendingDuplicates)}
-          label="Pending Duplicate Review"
-          note="Flagged, awaiting an officer"
+          label={tx("Pending Duplicate Review")}
+          note={tx("Flagged, awaiting an officer")}
           loading={loading}
         />
         <RegistryStat
@@ -340,9 +329,9 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           tint="peach"
           size="lg"
           value={oldestOpenDays === null ? "—" : formatFull(oldestOpenDays)}
-          unit={oldestOpenDays === null ? undefined : "days"}
-          label="Oldest Open Case"
-          note="Longest open, not escalated"
+          unit={oldestOpenDays === null ? undefined : tx("days")}
+          label={tx("Oldest Open Case")}
+          note={tx("Longest open, not escalated")}
           loading={loading}
         />
       </section>
@@ -351,15 +340,19 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
       {needsAttention && !loading ? (
         <div
           className="flex flex-none items-center gap-2 rounded-xl border px-4 py-1.5 text-[11.5px]"
-          style={{ borderColor: "#F4C0C0", background: "#FEF6F6", color: "#7F1D1D" }}
+          style={{ borderColor: "var(--stat-red-border)", background: "var(--stat-red-to)", color: "var(--red-text-deep)" }}
         >
           <ShieldAlert className="h-4 w-4 flex-none" />
           <strong className="font-semibold">
-            {formatFull(escalated)} escalated grievance{escalated === 1 ? "" : "s"} require
-            {escalated === 1 ? "s" : ""} senior officer attention
+            {tx(
+              escalated === 1
+                ? "{n} escalated grievance requires senior officer attention"
+                : "{n} escalated grievances require senior officer attention",
+              { n: formatFull(escalated) },
+            )}
           </strong>
           <span className="min-w-0 flex-1 truncate">
-            · {formatFull(breached)} past the SLA deadline · {formatFull(atRisk)} due within 24 hours
+            · {tx("{breached} past the SLA deadline · {due} due within 24 hours", { breached: formatFull(breached), due: formatFull(atRisk) })}
           </span>
         </div>
       ) : (
@@ -373,14 +366,14 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           icon={<TrendingUp className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.blue}
           iconColor={BRIGHT.blue}
-          title="Monthly Submission & Resolution Trend"
-          subtitle="Filed and resolved per month · line: open backlog at month end"
+          title={tx("Monthly Submission & Resolution Trend")}
+          subtitle={calendar === "ethiopian" ? `${tx("Filed and resolved per month · line: open backlog at month end")} · ${tx("Months are Gregorian: this service can’t group by Ethiopian month yet")}` : tx("Filed and resolved per month · line: open backlog at month end")}
           actions={
             <InlineLegend
               items={[
-                { name: "Submitted", color: BRIGHT.blueSoft },
-                { name: "Resolved", color: BRIGHT.greenSoft },
-                { name: "Backlog", color: BRIGHT.orange },
+                { name: tx("Submitted"), color: BRIGHT.blueSoft },
+                { name: tx("Resolved"), color: BRIGHT.greenSoft },
+                { name: tx("Backlog"), color: BRIGHT.orange },
               ]}
             />
           }
@@ -388,7 +381,7 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           bodyClassName="min-h-0 flex-1 px-1 pb-1 pt-1"
         >
           {trend.length === 0 ? (
-            <EmptyPanel message="No grievances in the last six months" className="px-3 pb-3" />
+            <EmptyPanel message={tx("No grievances in the last six months")} className="px-3 pb-3" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={trend} margin={{ top: 6, right: 10, left: 0, bottom: 0 }} barGap={2}>
@@ -411,7 +404,7 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
                   contentStyle={{ borderRadius: 10, border: `1px solid ${REGISTRY_COLORS.line}`, fontSize: 11 }}
                   formatter={(value: unknown, name: unknown) => [
                     formatFull(toNumber(value)),
-                    name === "submitted" ? "Submitted" : name === "resolved" ? "Resolved" : "Open backlog",
+                    tx(name === "submitted" ? "Submitted" : name === "resolved" ? "Resolved" : "Open backlog"),
                   ]}
                 />
                 <Bar dataKey="submitted" fill={BRIGHT.blueSoft} radius={[3, 3, 0, 0]} maxBarSize={22} />
@@ -421,7 +414,7 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
                   dataKey="backlog"
                   stroke={BRIGHT.orange}
                   strokeWidth={2}
-                  dot={{ r: 2, fill: "#fff", stroke: BRIGHT.orange, strokeWidth: 1.4 }}
+                  dot={{ r: 2, fill: REGISTRY_COLORS.card, stroke: BRIGHT.orange, strokeWidth: 1.4 }}
                   connectNulls
                 />
               </ComposedChart>
@@ -434,8 +427,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           icon={<PieChart className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.violet}
           iconColor={BRIGHT.violet}
-          title="Status Distribution"
-          subtitle={`${formatFull(total)} grievances across the workflow`}
+          title={tx("Status Distribution")}
+          subtitle={tx("{n} grievances across the workflow", { n: formatFull(total) })}
           className="flex min-h-[220px] flex-col @[860px]:min-h-0"
           bodyClassName="flex min-h-0 flex-1 items-center"
         >
@@ -445,9 +438,9 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
             className="w-full"
             segments={statusSegments}
             centerValue={formatFull(total)}
-            centerLabel="Total"
-            totalLabel="Open"
-            totalValue={formatFull(awaiting + (statusSegments.find((s) => s.name === "More Info Needed")?.value || 0))}
+            centerLabel={tx("Total")}
+            totalLabel={t("status.open")}
+            totalValue={formatFull(awaiting + (statusSegments.find((s) => s.status === "More Info Needed")?.value || 0))}
           />
         </RegistryCard>
 
@@ -456,8 +449,8 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           icon={<Gauge className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.teal}
           iconColor={BRIGHT.teal}
-          title="Performance This Month"
-          subtitle="Change against last month"
+          title={tx("Performance This Month")}
+          subtitle={tx("Change against last month")}
           className="flex min-h-0 flex-col"
           bodyClassName="grid min-h-0 flex-1 content-start gap-[10px] px-3 pb-2.5 pt-2"
         >
@@ -465,33 +458,33 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
             icon={<Timer className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.blue}
             iconColor={BRIGHT.blue}
-            label="Avg resolution time"
-            value={avgResolution?.value === null || avgResolution?.value === undefined ? "—" : `${toNumber(avgResolution.value).toFixed(1)} d`}
-            share={avgResolution?.delta === null || avgResolution?.delta === undefined ? undefined : `(${signed(toNumber(avgResolution.delta))} d)`}
+            label={tx("Avg resolution time")}
+            value={avgResolution?.value === null || avgResolution?.value === undefined ? "—" : tx("{value} d", { value: toNumber(avgResolution.value).toFixed(1) })}
+            share={avgResolution?.delta === null || avgResolution?.delta === undefined ? undefined : `(${tx("{value} d", { value: signed(toNumber(avgResolution.delta)) })})`}
           />
           <SegmentRow
             icon={<BadgeCheck className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.green}
             iconColor={BRIGHT.green}
-            label="Resolution rate"
+            label={tx("Resolution rate")}
             value={resolutionRate?.value === null || resolutionRate?.value === undefined ? "—" : `${toNumber(resolutionRate.value).toFixed(1)}%`}
-            share={resolutionRate?.delta === null || resolutionRate?.delta === undefined ? undefined : `(${signed(toNumber(resolutionRate.delta))} pts)`}
+            share={resolutionRate?.delta === null || resolutionRate?.delta === undefined ? undefined : `(${tx("{value} pts", { value: signed(toNumber(resolutionRate.delta)) })})`}
           />
           <SegmentRow
             icon={<ShieldAlert className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.red}
             iconColor={BRIGHT.crimson}
-            label="Escalation rate"
+            label={tx("Escalation rate")}
             value={escalationRate?.value === null || escalationRate?.value === undefined ? "—" : `${toNumber(escalationRate.value).toFixed(1)}%`}
-            share={escalationRate?.delta === null || escalationRate?.delta === undefined ? undefined : `(${signed(toNumber(escalationRate.delta))} pts)`}
+            share={escalationRate?.delta === null || escalationRate?.delta === undefined ? undefined : `(${tx("{value} pts", { value: signed(toNumber(escalationRate.delta)) })})`}
           />
           <SegmentRow
             icon={<Smile className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.amber}
             iconColor={BRIGHT.amber}
-            label="Farmer satisfaction"
+            label={tx("Farmer satisfaction")}
             value={satisfaction?.value === null || satisfaction?.value === undefined ? "—" : `${toNumber(satisfaction.value).toFixed(1)}%`}
-            share={`(${formatFull(toNumber(satisfaction?.basis))} responses)`}
+            share={`(${tx("{n} responses", { n: formatFull(toNumber(satisfaction?.basis)) })})`}
           />
         </RegistryCard>
       </section>
@@ -503,20 +496,20 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           icon={<ClipboardList className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.blue}
           iconColor={BRIGHT.blue}
-          title="By Service Category"
-          subtitle="Grievances lodged per category"
+          title={tx("By Service Category")}
+          subtitle={tx("Grievances lodged per category")}
           className="flex min-h-0 flex-col overflow-hidden"
           bodyClassName="grid min-h-0 flex-1 content-start gap-[7px] px-3 pb-2.5 pt-2"
         >
           {categories.length === 0 ? (
-            <EmptyPanel message="No grievances for the current filters" />
+            <EmptyPanel message={tx("No grievances for the current filters")} />
           ) : (
             categories.map((row, index) => (
               <ProgressRow
                 key={row.name}
                 icon={CATEGORY_ICONS[row.name] || <ClipboardList className="h-3 w-3" />}
                 iconColor={BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
-                label={row.name}
+                label={tx(row.name)}
                 value={formatFull(row.count)}
                 percent={categoryMax > 0 ? (row.count / categoryMax) * 100 : 0}
                 color={BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
@@ -531,13 +524,13 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           icon={<CircleAlert className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.green}
           iconColor={BRIGHT.green}
-          title="Resolved On Time vs Breached"
-          subtitle="Last six months, by service category"
+          title={tx("Resolved On Time vs Breached")}
+          subtitle={tx("Last six months, by service category")}
           actions={
             <InlineLegend
               items={[
-                { name: "On time", color: BRIGHT.green },
-                { name: "Breached", color: BRIGHT.crimson },
+                { name: tx("On time"), color: BRIGHT.green },
+                { name: tx("Breached"), color: BRIGHT.crimson },
               ]}
             />
           }
@@ -545,7 +538,7 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           bodyClassName="grid min-h-0 flex-1 content-start gap-[8px] px-3 pb-2.5 pt-2"
         >
           {categoryResolution.every((row) => row.onTime + row.late === 0) ? (
-            <EmptyPanel message="Nothing resolved in this period" />
+            <EmptyPanel message={tx("Nothing resolved in this period")} />
           ) : (
             categoryResolution
               .filter((row) => row.onTime + row.late > 0)
@@ -556,16 +549,16 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
                       <span style={{ color: REGISTRY_COLORS.muted }}>
                         {CATEGORY_ICONS[row.name] || <ClipboardList className="h-3 w-3" />}
                       </span>
-                      {row.name}
+                      {tx(row.name)}
                     </span>
                     <span className="font-semibold" style={{ color: REGISTRY_COLORS.ink }}>
-                      {formatFull(row.onTime)} on time · {formatFull(row.late)} late
+                      {tx("{onTime} on time · {late} late", { onTime: formatFull(row.onTime), late: formatFull(row.late) })}
                     </span>
                   </div>
                   <SplitBar
                     segments={[
-                      { name: "On time", value: row.onTime, color: BRIGHT.green },
-                      { name: "Breached", value: row.late, color: BRIGHT.crimson },
+                      { name: tx("On time"), value: row.onTime, color: BRIGHT.green },
+                      { name: tx("Breached"), value: row.late, color: BRIGHT.crimson },
                     ]}
                   />
                 </div>
@@ -578,13 +571,13 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           icon={<MapPin className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.teal}
           iconColor={BRIGHT.teal}
-          title="Resolution Rate by Region"
-          subtitle="Resolved or closed, of all grievances"
+          title={tx("Resolution Rate by Region")}
+          subtitle={tx("Resolved or closed, of all grievances")}
           className="flex min-h-0 flex-col overflow-hidden"
           bodyClassName="grid min-h-0 flex-1 content-start gap-[7px] px-3 pb-2.5 pt-2"
         >
           {regions.length === 0 ? (
-            <EmptyPanel message="No grievances for the current filters" />
+            <EmptyPanel message={tx("No grievances for the current filters")} />
           ) : (
             regions.map((row) => (
               <ProgressRow
@@ -606,13 +599,13 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
           icon={<TrendingUp className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.green}
           iconColor={BRIGHT.green}
-          title="Weekly Received vs Resolved"
-          subtitle="The last seven weeks"
+          title={tx("Weekly Received vs Resolved")}
+          subtitle={tx("The last seven weeks")}
           className="flex min-h-[200px] flex-col @[860px]:min-h-0"
           bodyClassName="min-h-0 flex-1 px-1 pb-1 pt-1"
         >
           {weekly.length === 0 ? (
-            <EmptyPanel message="No recent grievances" className="px-3 pb-3" />
+            <EmptyPanel message={tx("No recent grievances")} className="px-3 pb-3" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={weekly} margin={{ top: 6, right: 10, left: 0, bottom: 0 }}>
@@ -646,7 +639,7 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
                   contentStyle={{ borderRadius: 10, border: `1px solid ${REGISTRY_COLORS.line}`, fontSize: 11 }}
                   formatter={(value: unknown, name: unknown) => [
                     formatFull(toNumber(value)),
-                    name === "received" ? "Received" : "Resolved",
+                    tx(name === "received" ? "Received" : "Resolved"),
                   ]}
                 />
                 <Area
@@ -655,7 +648,7 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
                   stroke={BRIGHT.blue}
                   strokeWidth={2}
                   fill="url(#grv-received-trend)"
-                  dot={{ r: 1.8, fill: "#fff", stroke: BRIGHT.blue, strokeWidth: 1.4 }}
+                  dot={{ r: 1.8, fill: REGISTRY_COLORS.card, stroke: BRIGHT.blue, strokeWidth: 1.4 }}
                 />
                 <Area
                   type="monotone"
@@ -663,7 +656,7 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
                   stroke={BRIGHT.green}
                   strokeWidth={2}
                   fill="url(#grv-resolved-trend)"
-                  dot={{ r: 1.8, fill: "#fff", stroke: BRIGHT.green, strokeWidth: 1.4 }}
+                  dot={{ r: 1.8, fill: REGISTRY_COLORS.card, stroke: BRIGHT.green, strokeWidth: 1.4 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -674,27 +667,26 @@ export function GrievanceDashboard({ filters }: { filters: GrievanceFilters }) {
       {/* Source ribbon */}
       <div
         className="flex flex-none items-center gap-2 rounded-xl border px-4 py-1 text-[11px]"
-        style={{ borderColor: REGISTRY_COLORS.line, background: "#fff", color: REGISTRY_COLORS.muted }}
+        style={{ borderColor: REGISTRY_COLORS.line, background: REGISTRY_COLORS.card, color: REGISTRY_COLORS.muted }}
       >
         <CircleAlert className="h-4 w-4 flex-none" />
         <span className="min-w-0 flex-1 truncate">
-          Counts from the grievance redress service, refreshed every 15 minutes. No grievance text, ticket or
-          person is shown.
+          {tx("Counts from the grievance redress service, refreshed every 15 minutes. No grievance text, ticket or person is shown.")}
         </span>
         <ExportDataButton
           filePrefix="grievance-redress"
           captureTargetId="dashboard-grievance"
           csvSections={() => [
-            { name: "Headline figures", rows: charts.grvKpis || [] },
-            { name: "Performance this month", rows: charts.grvPerformanceKpis || [] },
-            { name: "SLA risk", rows: charts.grvSlaRisk || [] },
-            { name: "Status distribution", rows: charts.grvStatusDistribution || [] },
-            { name: "Monthly trend", rows: charts.grvMonthlyTrend || [] },
-            { name: "Net backlog", rows: charts.grvNetBacklogTrend || [] },
-            { name: "Weekly trend", rows: charts.grvWeeklyTrend || [] },
-            { name: "By service category", rows: charts.grvByCategory || [] },
-            { name: "Resolution by category", rows: charts.grvCategoryResolution || [] },
-            { name: "Resolution rate by region", rows: charts.grvResolutionRateByRegion || [] },
+            { name: tx("Headline figures"), rows: charts.grvKpis || [] },
+            { name: tx("Performance this month"), rows: charts.grvPerformanceKpis || [] },
+            { name: tx("SLA risk"), rows: charts.grvSlaRisk || [] },
+            { name: tx("Status distribution"), rows: charts.grvStatusDistribution || [] },
+            { name: tx("Monthly trend"), rows: charts.grvMonthlyTrend || [] },
+            { name: tx("Net backlog"), rows: charts.grvNetBacklogTrend || [] },
+            { name: tx("Weekly trend"), rows: charts.grvWeeklyTrend || [] },
+            { name: tx("By service category"), rows: charts.grvByCategory || [] },
+            { name: tx("Resolution by category"), rows: charts.grvCategoryResolution || [] },
+            { name: tx("Resolution rate by region"), rows: charts.grvResolutionRateByRegion || [] },
           ]}
         />
       </div>

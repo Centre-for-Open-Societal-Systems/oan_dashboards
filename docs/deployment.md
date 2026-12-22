@@ -21,7 +21,7 @@ the build context. The chart runs the container with a read-only root filesystem
 | Value | Default | Purpose |
 | --- | --- | --- |
 | `image.repository`, `image.tag` | — (required) | Set by CI: `eoan/oan_dashboards/oan-dashboards`, tag `<appVersion>-<branch>.<build>@sha256:<digest>` |
-| `dashboardServices` | `A2C_DASHBOARD_API_URL` and `GRIEVANCE_DASHBOARD_API_URL` empty | One URL variable per dashboard service. An empty URL hides that dashboard. CI sets the A2C and grievance URLs per environment |
+| `dashboardServices` | `A2C_DASHBOARD_API_URL`, `GRIEVANCE_DASHBOARD_API_URL` and the `DA_DASHBOARD_*` settings empty | One URL variable per dashboard service. An empty URL hides that dashboard. CI sets the A2C and grievance URLs per environment |
 | `cacheTtlSeconds` | `900` | `DASHBOARD_CACHE_TTL_SECONDS` |
 | `env`, `envFrom` | empty | Extra variables. Use Secret references for the A2C and Grievance service keys |
 | `ingress.public` | disabled | `enabled`, `host`, `gatewayName` (default `public-oanstaging`). Creates a Gateway (port 8080, HTTP2, selector `istio: ingressgateway`) and a VirtualService for the host |

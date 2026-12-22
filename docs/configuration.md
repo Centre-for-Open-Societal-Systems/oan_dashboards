@@ -8,15 +8,29 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | A2C_DASHBOARD_API_URL | A2C base URL; unset hides A2C |
 | A2C_DASHBOARD_API_CHARTS_PATH | Chart prefix, default /api/v1/charts; APISIX may use /v1/charts |
 | A2C_DASHBOARD_API_KEY | Optional gateway key, from a Secret |
+| A2C_DASHBOARD_TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET, _VIEWER_ROLES | Optional service account for A2C. With the first three all set, A2C is read with that account and a viewer needs a role in `_VIEWER_ROLES`; otherwise the viewer's own token is forwarded |
 | GRIEVANCE_DASHBOARD_API_URL | Grievance base URL; unset hides Grievance |
 | GRIEVANCE_DASHBOARD_API_KEY | Optional gateway key, from a Secret |
+| GRIEVANCE_DASHBOARD_TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET, _VIEWER_ROLES | Optional service account for Grievance, the same way as for A2C |
+| DA_DASHBOARD_API_URL | DA services base URL; unset hides DA field visits |
+| DA_DASHBOARD_API_CHARTS_PATH | Chart prefix, default /api/v1/da-services/charts |
+| DA_DASHBOARD_TOKEN_URL | Keycloak token endpoint of the DA service account |
+| DA_DASHBOARD_CLIENT_ID | Keycloak client of the DA service account (role charts:read) |
+| DA_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
+| DA_DASHBOARD_VIEWER_ROLES | Viewer roles that may open DA field visits, comma-separated (`role` = realm role, `client:role` = client role); unset hides it |
+| FARMER_REGISTRY_DASHBOARD_API_URL | Farmer registry dashboard API base URL; unset hides Farmer Registry |
+| FARMER_REGISTRY_DASHBOARD_TOKEN_URL | Keycloak token endpoint (staff realm) of its service account |
+| FARMER_REGISTRY_DASHBOARD_CLIENT_ID | Keycloak client of its service account, farmer-registry-dashboard (role charts:read on farmer-registry-dashboard-api) |
+| FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
+| FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES | Viewer roles that may open Farmer Registry; the chart default is `farmer-registry-dashboard:Dashboard Viewer`; unset hides it |
+| CROPSOWN_REGISTRY_DASHBOARD_API_URL, _TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET, _VIEWER_ROLES | The same for Crop Sown Registry (client cropsown-registry-dashboard, role charts:read on cropsown-registry-dashboard-api) |
+| LIVESTOCK_REGISTRY_DASHBOARD_API_URL, _TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET, _VIEWER_ROLES | The same for Livestock Registry (client livestock-registry-dashboard, role charts:read on livestock-registry-dashboard-api) |
 | DASHBOARD_CACHE_TTL_SECONDS | Shared row refresh TTL, default 900, minimum 60 |
 
 The `helm/oan-dashboards` chart supplies service URLs through dashboardServices
-and API keys through serviceKeysSecret. Old registry service variables and
-DATABASE_URL/FARMER_DATABASE_URL have no application consumer and cannot enable
-registry data access. Remove obsolete variables and Secret references during
-the reviewed deployment; never print their values.
+and API keys through serviceKeysSecret. DATABASE_URL/FARMER_DATABASE_URL have no
+application consumer: remove them during the reviewed deployment; never print
+their values.
 
 ## Staff sign-in (IAM)
 
@@ -41,3 +55,27 @@ cookie domain, or the browser never sends it the session cookies.
 | Variable | Meaning |
 | --- | --- |
 | `MASTER_DATA_URL` | Master Data base URL; `/api/maps/{regions,zones,woredas}` serve GeoJSON from its `/public/geography/levels/<level>/boundaries.geojson` (`MASTER_DATA_CACHE_SECONDS`, default 3600). A level without polygons, or Master Data being unreachable, gives an empty FeatureCollection |
+
+## Service account or the viewer's token
+
+Each service is read one of two ways:
+
+- **Service account.** If its `*_TOKEN_URL`, `*_CLIENT_ID` and `*_CLIENT_SECRET` are all set, the
+  server reads it with that Keycloak client-credentials token. The service cannot tell viewers
+  apart, so a viewer is let in only with a role listed in `*_VIEWER_ROLES` (`role` = realm role,
+  `client:role` = client role; empty lets nobody in). The viewer's token is checked against the
+  staff realm's signing keys first.
+- **The viewer's token.** Otherwise, for A2C and Grievance, the viewer's own IAM token is forwarded
+  and the service decides who may open its dashboard.
+
+DA and the three registries accept only a service account, so they are not offered until theirs is set.
+
+## Switching dashboards on and off
+
+| Variable | Purpose |
+| --- | --- |
+| DASHBOARDS_ENABLED | Comma-separated ids of the only dashboards to offer (`a2c`, `grievance`, `da`, `farmer-registry`, `crop-sown-registry`, `livestock-registry`). Unset or empty: all |
+| DASHBOARDS_DISABLED | Comma-separated ids to leave out. Wins over `DASHBOARDS_ENABLED` |
+
+A dashboard that is switched off, or whose service is not configured, is missing from the menu and
+its chart API answers 404. In Helm, set both under `dashboardServices`.
