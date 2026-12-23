@@ -21,6 +21,10 @@ dashboardServices:
   # DASHBOARDS_DISABLED (e.g. "da") or DASHBOARDS_ENABLED (e.g. "a2c,grievance") to switch some off.
   DASHBOARDS_ENABLED: ""
   DASHBOARDS_DISABLED: ""
+  # One service account for DA and the registries. In use once DASHBOARD_CLIENT_SECRET is in
+  # serviceKeysSecret, for each dashboard whose own secret is not there.
+  DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
+  DASHBOARD_CLIENT_ID: oan-dashboards
   # One role that opens every dashboard read with a service account.
   DASHBOARD_VIEWER_ROLES: "oan-dashboards:Dashboard Viewer"
 serviceKeysSecret: oan-dashboards-service-keys
