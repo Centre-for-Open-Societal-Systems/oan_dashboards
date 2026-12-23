@@ -19,7 +19,9 @@ const answers = (holder.__serviceAccess ??= new Map())
 
 export async function serviceAccess(service: DashboardService, token: string): Promise<Access> {
   if (usesSystemLogin(service) && service.viewerRolesEnv) {
-    const allowed = (process.env[service.viewerRolesEnv] ?? '').split(',').map(role => role.trim()).filter(Boolean)
+    // The service's own list wins; DASHBOARD_VIEWER_ROLES is the shared fallback.
+    const raw = process.env[service.viewerRolesEnv]?.trim() || process.env.DASHBOARD_VIEWER_ROLES || ''
+    const allowed = raw.split(',').map(role => role.trim()).filter(Boolean)
     return (await viewerHasRole(token, service.systemLogin, allowed)) ? 'allowed' : 'denied'
   }
   const key = `${service.id}:${createHash('sha256').update(token).digest('hex')}`

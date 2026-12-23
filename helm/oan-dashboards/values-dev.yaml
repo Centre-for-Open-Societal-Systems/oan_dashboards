@@ -21,6 +21,8 @@ dashboardServices:
   # DASHBOARDS_DISABLED (e.g. "da") or DASHBOARDS_ENABLED (e.g. "a2c,grievance") to switch some off.
   DASHBOARDS_ENABLED: ""
   DASHBOARDS_DISABLED: ""
+  # One role that opens every dashboard read with a service account.
+  DASHBOARD_VIEWER_ROLES: "oan-dashboards:Dashboard Viewer"
 serviceKeysSecret: oan-dashboards-service-keys
 # Staff sign-in. The host above sits under IAM's cookie domain, which sign-in needs.
 iam:
