@@ -44,9 +44,9 @@ dashboardServices:
   # the viewer's own token is forwarded and the service decides who may see it.
   A2C_DASHBOARD_TOKEN_URL: ""
   A2C_DASHBOARD_CLIENT_ID: ""
-  # One service account for DA and the three registries, used by each that does not set its
-  # own client id and secret. Its secret, DASHBOARD_CLIENT_SECRET, goes in serviceKeysSecret.
-  # A2C and Grievance never use it; they opt in with their own variables below.
+  # One service account for every dashboard, used by each that does not set its own client
+  # id and secret. Its secret, DASHBOARD_CLIENT_SECRET, goes in serviceKeysSecret.
+  # With neither that secret nor their own, A2C and Grievance get the viewer's own token.
   DASHBOARD_TOKEN_URL: ""
   DASHBOARD_CLIENT_ID: ""
   # Viewer roles shared by every service that has no *_VIEWER_ROLES of its own, e.g.

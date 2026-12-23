@@ -17,7 +17,7 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | DA_DASHBOARD_TOKEN_URL | Keycloak token endpoint of the DA service account |
 | DA_DASHBOARD_CLIENT_ID | Keycloak client of the DA service account (role charts:read) |
 | DA_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
-| DASHBOARD_TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET | One service account for DA and the three registries, used by each that does not set its own client id and secret. It needs `charts:read` on each of their APIs. A2C and Grievance never use it |
+| DASHBOARD_TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET | One service account for every dashboard, used by each that does not set its own client id and secret. It needs `charts:read` on the DA and registry APIs, `A2C Dashboard Viewer` in A2C and `Grievance Admin` in Grievance. With no account for A2C or Grievance, the viewer's own token is forwarded |
 | DASHBOARD_VIEWER_ROLES | Viewer roles shared by every service read with a service account that has no `*_VIEWER_ROLES` of its own (same format); a service's own list wins |
 | DA_DASHBOARD_VIEWER_ROLES | Viewer roles that may open DA field visits, comma-separated (`role` = realm role, `client:role` = client role); unset hides it |
 | FARMER_REGISTRY_DASHBOARD_API_URL | Farmer registry dashboard API base URL; unset hides Farmer Registry |
