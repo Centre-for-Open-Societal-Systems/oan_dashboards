@@ -8,6 +8,8 @@ export interface SystemLogin {
   tokenUrlEnv: string
   clientIdEnv: string
   clientSecretEnv: string
+  /** Falls back to the deployment's one shared service account (DASHBOARD_CLIENT_ID and _SECRET). */
+  sharedFallback?: boolean
 }
 
 const EARLY_REFRESH_MS = 30_000
@@ -23,13 +25,31 @@ const realmKeys = (holder.__realmKeys ??= new Map())
 
 const env = (name: string) => process.env[name]?.trim() || undefined
 
+/**
+ * The token endpoint and client a service is read with. Its own client wins when both its id
+ * and secret are set; otherwise the shared one, so an id is never paired with another's secret.
+ */
+function credentials(login: SystemLogin) {
+  let clientId = env(login.clientIdEnv)
+  let clientSecret = env(login.clientSecretEnv)
+  let tokenUrl = env(login.tokenUrlEnv)
+  if (login.sharedFallback) {
+    tokenUrl ??= env('DASHBOARD_TOKEN_URL')
+    if (!clientId || !clientSecret) {
+      clientId = env('DASHBOARD_CLIENT_ID')
+      clientSecret = env('DASHBOARD_CLIENT_SECRET')
+    }
+  }
+  return tokenUrl && clientId && clientSecret ? { tokenUrl, clientId, clientSecret } : undefined
+}
+
 export function systemLoginConfigured(login: SystemLogin): boolean {
-  return Boolean(env(login.tokenUrlEnv) && env(login.clientIdEnv) && env(login.clientSecretEnv))
+  return Boolean(credentials(login))
 }
 
 /** The realm that issues the service account's tokens, from its token endpoint. */
 function realmOf(login: SystemLogin) {
-  return env(login.tokenUrlEnv)?.replace(/\/protocol\/openid-connect\/token\/?$/, '')
+  return credentials(login)?.tokenUrl.replace(/\/protocol\/openid-connect\/token\/?$/, '')
 }
 
 /** A value fetched once and shared until it expires; a failed fetch is not kept. */
@@ -54,15 +74,16 @@ async function getJson(url: string, init?: RequestInit) {
 }
 
 export function systemToken(login: SystemLogin): Promise<string> {
-  if (!systemLoginConfigured(login)) return Promise.reject(new Error(`${login.tokenUrlEnv} and its client are not set`))
+  const account = credentials(login)
+  if (!account) return Promise.reject(new Error(`${login.tokenUrlEnv} and its client are not set`))
   return shared(tokens, login.clientIdEnv, async () => {
-    const body = await getJson(env(login.tokenUrlEnv)!, {
+    const body = await getJson(account.tokenUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body: new URLSearchParams({
         grant_type: 'client_credentials',
-        client_id: env(login.clientIdEnv)!,
-        client_secret: env(login.clientSecretEnv)!,
+        client_id: account.clientId,
+        client_secret: account.clientSecret,
       }),
     }) as { access_token?: string; expires_in?: number }
     if (!body.access_token) throw new Error('System login returned no token')
