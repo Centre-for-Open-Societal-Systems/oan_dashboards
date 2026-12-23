@@ -44,6 +44,9 @@ dashboardServices:
   # the viewer's own token is forwarded and the service decides who may see it.
   A2C_DASHBOARD_TOKEN_URL: ""
   A2C_DASHBOARD_CLIENT_ID: ""
+  # Viewer roles shared by every service that has no *_VIEWER_ROLES of its own, e.g.
+  # "oan-dashboards:Dashboard Viewer". A service's own list, when set, wins.
+  DASHBOARD_VIEWER_ROLES: ""
   A2C_DASHBOARD_VIEWER_ROLES: ""
   GRIEVANCE_DASHBOARD_TOKEN_URL: ""
   GRIEVANCE_DASHBOARD_CLIENT_ID: ""
@@ -69,20 +72,20 @@ dashboardServices:
   FARMER_REGISTRY_DASHBOARD_API_URL: ""
   FARMER_REGISTRY_DASHBOARD_TOKEN_URL: ""
   FARMER_REGISTRY_DASHBOARD_CLIENT_ID: farmer-registry-dashboard
-  # The role that opens the registry's own dashboard today.
-  FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES: "farmer-registry-dashboard:Dashboard Viewer"
+  # Empty: DASHBOARD_VIEWER_ROLES applies.
+  FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES: ""
   # The same for the Crop Sown Registry dashboard (CROPSOWN_REGISTRY_DASHBOARD_CLIENT_SECRET
   # in serviceKeysSecret).
   CROPSOWN_REGISTRY_DASHBOARD_API_URL: ""
   CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL: ""
   CROPSOWN_REGISTRY_DASHBOARD_CLIENT_ID: cropsown-registry-dashboard
-  CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES: "cropsown-registry-dashboard:Dashboard Viewer"
+  CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES: ""
   # The same for the Livestock Registry dashboard (LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_SECRET
   # in serviceKeysSecret).
   LIVESTOCK_REGISTRY_DASHBOARD_API_URL: ""
   LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL: ""
   LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_ID: livestock-registry-dashboard
-  LIVESTOCK_REGISTRY_DASHBOARD_VIEWER_ROLES: "livestock-registry-dashboard:Dashboard Viewer"
+  LIVESTOCK_REGISTRY_DASHBOARD_VIEWER_ROLES: ""
 
 # Staff sign-in through the registry's IAM (staff portal API). The app must be
 # served under IAM's cookie domain, or the browser never sends it IAM's session

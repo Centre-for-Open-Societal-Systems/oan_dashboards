@@ -17,12 +17,13 @@ uncommitted local environment file. Never use NEXT_PUBLIC_ for URLs or keys.
 | DA_DASHBOARD_TOKEN_URL | Keycloak token endpoint of the DA service account |
 | DA_DASHBOARD_CLIENT_ID | Keycloak client of the DA service account (role charts:read) |
 | DA_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
+| DASHBOARD_VIEWER_ROLES | Viewer roles shared by every service read with a service account that has no `*_VIEWER_ROLES` of its own (same format); a service's own list wins |
 | DA_DASHBOARD_VIEWER_ROLES | Viewer roles that may open DA field visits, comma-separated (`role` = realm role, `client:role` = client role); unset hides it |
 | FARMER_REGISTRY_DASHBOARD_API_URL | Farmer registry dashboard API base URL; unset hides Farmer Registry |
 | FARMER_REGISTRY_DASHBOARD_TOKEN_URL | Keycloak token endpoint (staff realm) of its service account |
 | FARMER_REGISTRY_DASHBOARD_CLIENT_ID | Keycloak client of its service account, farmer-registry-dashboard (role charts:read on farmer-registry-dashboard-api) |
 | FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET | Its secret, from a Secret |
-| FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES | Viewer roles that may open Farmer Registry; the chart default is `farmer-registry-dashboard:Dashboard Viewer`; unset hides it |
+| FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES | Viewer roles that may open Farmer Registry; unset falls back to `DASHBOARD_VIEWER_ROLES` |
 | CROPSOWN_REGISTRY_DASHBOARD_API_URL, _TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET, _VIEWER_ROLES | The same for Crop Sown Registry (client cropsown-registry-dashboard, role charts:read on cropsown-registry-dashboard-api) |
 | LIVESTOCK_REGISTRY_DASHBOARD_API_URL, _TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET, _VIEWER_ROLES | The same for Livestock Registry (client livestock-registry-dashboard, role charts:read on livestock-registry-dashboard-api) |
 | DASHBOARD_CACHE_TTL_SECONDS | Shared row refresh TTL, default 900, minimum 60 |
