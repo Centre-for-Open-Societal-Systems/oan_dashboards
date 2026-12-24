@@ -34,3 +34,6 @@ iam:
   loginProviderId: "1"
   cookieDomain: .development.oanstaging.com
   keycloakOrigin: https://keycloak.development.oanstaging.com
+# The shared service account's secret, kept by Commons' keycloak-init.
+dashboardClientSecret:
+  name: oan-dashboards

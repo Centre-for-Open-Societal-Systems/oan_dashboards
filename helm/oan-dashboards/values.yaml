@@ -161,3 +161,9 @@ ingress:
 # Selector of the Istio ingress gateway pods.
 istioIngressSelector:
   istio: ingressgateway
+
+# Where the shared service account's secret (DASHBOARD_CLIENT_SECRET) comes from. Commons'
+# keycloak-init keeps it in a Secret named after the client. Empty name: only serviceKeysSecret.
+dashboardClientSecret:
+  name: ""
+  key: client_secret

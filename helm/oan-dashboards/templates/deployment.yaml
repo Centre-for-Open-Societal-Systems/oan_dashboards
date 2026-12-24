@@ -38,6 +38,16 @@ spec:
               containerPort: 3000
               protocol: TCP
           env:
+            {{- with .Values.dashboardClientSecret.name }}
+            # The shared service account's secret, from the Secret Commons keeps it in.
+            # Optional: without that Secret, serviceKeysSecret may still supply it.
+            - name: DASHBOARD_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $.Values.dashboardClientSecret.key }}
+                  optional: true
+            {{- end }}
             {{- range $name, $url := .Values.dashboardServices }}
             - name: {{ $name }}
               value: {{ tpl (toString $url) $ | quote }}
