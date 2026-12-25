@@ -1,0 +1,28 @@
+# Staging / QA (staging -> QA cluster, namespace commons). The Jenkinsfile installs the chart with this overlay
+# and the image it has just built.
+ingress:
+  private:
+    enabled: true
+    gateway: istio-system/staging
+    host: oan-dashboard.qa.oanstaging.com
+publicUrl: https://oan-dashboard.qa.oanstaging.com
+# A2C and Grievance stay empty, so hidden: no gateway of theirs is reachable from this cluster yet.
+dashboardServices:
+  FARMER_REGISTRY_DASHBOARD_API_URL: http://farmer-registry-dashboard-api.farmer
+  FARMER_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.qa.oanstaging.com/realms/staff/protocol/openid-connect/token
+  CROPSOWN_REGISTRY_DASHBOARD_API_URL: http://cropsown-registry-dashboard-api.crop
+  CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.qa.oanstaging.com/realms/staff/protocol/openid-connect/token
+  LIVESTOCK_REGISTRY_DASHBOARD_API_URL: http://livestock-registry-dashboard-api.live
+  LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.qa.oanstaging.com/realms/staff/protocol/openid-connect/token
+  # One service account for every dashboard, once its secret is in serviceKeysSecret.
+  DASHBOARD_TOKEN_URL: https://keycloak.qa.oanstaging.com/realms/staff/protocol/openid-connect/token
+  DASHBOARD_CLIENT_ID: oan-dashboards
+  # One role that opens every dashboard read with a service account.
+  DASHBOARD_VIEWER_ROLES: "oan-dashboards:Dashboard Viewer"
+serviceKeysSecret: oan-dashboards-service-keys
+# Staff sign-in. The host above sits under IAM's cookie domain, which sign-in needs.
+iam:
+  url: https://staff-iam.qa.oanstaging.com
+  loginProviderId: "1"
+  cookieDomain: .qa.oanstaging.com
+  keycloakOrigin: https://keycloak.qa.oanstaging.com

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, Home, MapPin, X, List, Download, Camera, Eye, Maximize2 } from "lucide-react"
 import { toPng } from "html-to-image"
+import { usePreferences } from "@/components/preferences-provider"
 import {
   Dialog,
   DialogContent,
@@ -284,7 +285,11 @@ const getViewBox = (features: GeoJSONFeature[]) => {
 };
 
 /** Flat choropleth ramp shared with the registry legend. */
-const REGISTRY_RAMP = ['#F0FDF4', '#BBF7D0', '#4ADE80', '#16A34A', '#15803D'];
+const REGISTRY_RAMP = ['var(--ramp-1)', 'var(--ramp-2)', 'var(--ramp-3)', 'var(--ramp-4)', 'var(--ramp-5)'];
+
+/** Canonical form of an administrative P-code for matching (upper case, alphanumerics only). */
+const normalizeCode = (value: unknown): string =>
+  value ? String(value).toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
 
 export function EthiopiaMap(props: EthiopiaMapProps) {
   const {
@@ -303,6 +308,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
     allowPopOut = true,
   } = props;
   const isRegistry = variant === 'registry';
+  const { tx } = usePreferences();
   const formatValue = useCallback(
     (value: number) => (valueFormatter ? valueFormatter(value) : value.toLocaleString()),
     [valueFormatter]
@@ -329,57 +335,30 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
   const [showStaticLabels, setShowStaticLabels] = useState(false);
   const mapContainerRef = useRef<HTMLDivElement | null>(null)
 
-  // Build a code -> count map with variants to match topo codes
+  // Build a code -> count map. Chart rows carry administrative P-codes
+  // (ET04, ET0410, ET041016), the same codes the boundary features use, so
+  // units are matched exactly: fuzzy variants (suffixes, stripped prefixes)
+  // let one unit's count land on another.
   const codeToCount = useMemo(() => {
-    const normalize = (value: any) => (value ? String(value).toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
     const map = new Map<string, number>();
     const source = mapLevel.type === 'regions' ? farmerData : childData;
     source?.forEach((item: any) => {
-      const raw = item.code || item.region_code || item.zone_code || item.woreda_code || item.kebele_code;
-      const code = normalize(raw);
-      const farmers = parseInt(item.farmers || 0, 10);
+      const code = normalizeCode(item.code || item.region_code || item.zone_code || item.woreda_code || item.kebele_code);
       if (!code) return;
-      const variants = new Set<string>();
-      variants.add(code);
-      variants.add(code.replace(/^ET/, ''));
-      variants.add(code.replace(/^ET0*/, ''));
-      variants.add(code.replace(/^0+/, ''));
-      if (code.length > 6) variants.add(code.slice(-6));
-      if (code.length > 5) variants.add(code.slice(-5));
-      variants.forEach(v => {
-        const existing = map.get(v);
-        map.set(v, existing !== undefined ? Math.max(existing, farmers) : farmers);
-      });
+      map.set(code, (map.get(code) ?? 0) + parseInt(item.farmers || 0, 10));
     });
     return map;
   }, [childData, farmerData, mapLevel.type]);
 
-  // Helper function to get farmer count for a specific region/zone/woreda
+  // Farmer count for a region/zone/woreda feature
   const getFarmerCount = useCallback((feature: GeoJSONFeature | null | undefined): number => {
     if (!feature) return 0;
-    const normalize = (value: any) => (value ? String(value).toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
-
-    const featureCode = normalize(
+    const featureCode = normalizeCode(
       feature.properties.admin3Pcod ||
       feature.properties.admin2Pcod ||
       feature.properties.admin1Pcod
     );
-    if (!featureCode) return 0;
-
-    const variants = [
-      featureCode,
-      featureCode.replace(/^ET/, ''),
-      featureCode.replace(/^ET0*/, ''),
-      featureCode.replace(/^0+/, ''),
-      featureCode.length > 6 ? featureCode.slice(-6) : '',
-      featureCode.length > 5 ? featureCode.slice(-5) : '',
-    ].filter(Boolean);
-
-    for (const key of variants) {
-      const val = codeToCount.get(key);
-      if (typeof val === 'number') return val;
-    }
-    return 0;
+    return featureCode ? codeToCount.get(featureCode) ?? 0 : 0;
   }, [codeToCount]);
 
   const captureMap = async () => {
@@ -437,15 +416,17 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
           return res.json();
         };
 
-        const [regions, zones, woredas] = await Promise.all([
-          fetchGeoJson('regions'),
-          fetchGeoJson('zones'),
-          fetchGeoJson('woredas'),
-        ]);
-
-        setRegionsData(topoToGeo(regions));
-        setZonesData(topoToGeo(zones));
-        setWoredasData(topoToGeo(woredas));
+        // Regions are drawn as soon as they arrive (32 KB); the drill-down
+        // levels (zones 199 KB, woredas 747 KB) load in the background.
+        const zones = fetchGeoJson('zones');
+        const woredas = fetchGeoJson('woredas');
+        // Awaited below; this only stops an unhandled rejection if regions fail first.
+        zones.catch(() => {});
+        woredas.catch(() => {});
+        setRegionsData(topoToGeo(await fetchGeoJson('regions')));
+        setLoading(false);
+        setZonesData(topoToGeo(await zones));
+        setWoredasData(topoToGeo(await woredas));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load map data');
       } finally {
@@ -493,6 +474,11 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
         }
         if (currentFilters.farmingType && currentFilters.farmingType !== 'all') {
           params.append('farmingType', currentFilters.farmingType);
+        }
+        // Same record-status scope as the dashboard panels, so the map and the
+        // KPIs count the same farmers.
+        if (currentFilters.recordState && currentFilters.recordState !== 'all') {
+          params.append('recordState', currentFilters.recordState);
         }
         if (currentFilters.farmerType && currentFilters.farmerType !== 'all') {
           params.append('farmerType', currentFilters.farmerType);
@@ -765,7 +751,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
       return REGISTRY_RAMP[4];
     }
 
-    if (count <= 0 || maxCount <= 0) return '#e2e8f0'; // slate-200 for 0
+    if (count <= 0 || maxCount <= 0) return 'var(--neutral-200)'; // slate-200 for 0
 
     const ratio = Math.max(0, Math.min(1, count / maxCount));
     const lightness = 75 - ratio * 45; // 75% -> 30%
@@ -795,7 +781,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
 
     return {
       fill: fillColor,
-      stroke: isRegistry && !isSelected ? '#FFFFFF' : 'white',
+      stroke: isRegistry && !isSelected ? 'var(--registry-card)' : 'white',
       strokeWidth: isSelected ? 2 : isRegistry ? 0.35 : 0.5,
       className: 'transition-all duration-200 cursor-pointer hover:brightness-90',
     };
@@ -826,14 +812,14 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
   };
 
   const toolButtonClass = isRegistry
-    ? 'flex items-center justify-center w-[29px] h-[29px] rounded-lg border-[#E6EAE8] bg-white text-[#4B5563] shadow-sm hover:bg-[#F7FAF8]'
+    ? 'flex items-center justify-center w-[29px] h-[29px] rounded-lg border-[var(--registry-line)] bg-white text-[var(--registry-ink2)] shadow-sm hover:bg-[var(--hover)]'
     : 'flex items-center justify-center w-8 h-8 bg-background/80 backdrop-blur-sm'
 
   // Callers that own a card title pass it through; the rest fall back to the
   // metric and the level currently on screen.
   const popOutHeading =
     popOutTitle ||
-    `${valueLabel.charAt(0).toUpperCase()}${valueLabel.slice(1)} by ${mapLevel.type.replace(/s$/, '')}`
+    tx('{label} by {level}', { label: valueLabel.charAt(0).toUpperCase() + valueLabel.slice(1), level: tx(mapLevel.type.replace(/s$/, '')) })
 
   if (!mounted || loading) {
     return (
@@ -843,7 +829,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
       >
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading map data...</p>
+          <p className="text-muted-foreground">{tx('Loading map data...')}</p>
         </div>
       </div>
     )
@@ -857,7 +843,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
       >
         <div className="text-center text-destructive">
           <MapPin className="h-8 w-8 mx-auto mb-4" />
-          <p>Error loading map: {error}</p>
+          <p>{tx('Error loading map: {error}', { error })}</p>
         </div>
       </div>
     )
@@ -888,7 +874,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                 variant="outline"
                 size="icon"
                 className={toolButtonClass}
-                title="View List"
+                title={tx('View List')}
               >
                 <List className="h-4 w-4" />
               </Button>
@@ -898,9 +884,9 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                 <div className="flex items-center justify-between">
                   <DialogTitle>
                     {/* Show next drill-down level based on current filter state */}
-                    {!currentFilters.region || currentFilters.region === 'all' ? 'Regions' :
+                    {tx(!currentFilters.region || currentFilters.region === 'all' ? 'Regions' :
                      !currentFilters.zone || currentFilters.zone === 'all' ? 'Zones' :
-                     !currentFilters.woreda || currentFilters.woreda === 'all' ? 'Woredas' : 'Kebeles'}
+                     !currentFilters.woreda || currentFilters.woreda === 'all' ? 'Woredas' : 'Kebeles')}
                   </DialogTitle>
                   <Button
                     variant="outline"
@@ -908,7 +894,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                     onClick={() => {
                       const listItems = mapLevel.type === 'regions' ? currentFeatures : childData;
                       const csv = [
-                        ['Name', valueLabel.charAt(0).toUpperCase() + valueLabel.slice(1)],
+                        [tx('Name'), valueLabel.charAt(0).toUpperCase() + valueLabel.slice(1)],
                         ...listItems.map((item: any) => {
                           const isFeature = item.properties !== undefined;
                           const name = isFeature
@@ -918,7 +904,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                           return [name, count];
                         })
                       ].map(row => row.join(',')).join('\n');
-                      const blob = new Blob([csv], { type: 'text/csv' });
+                      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
                       const url = URL.createObjectURL(blob);
                       const a = document.createElement('a');
                       a.href = url;
@@ -928,7 +914,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                     }}
                   >
                     <Download className="h-4 w-4 mr-2" />
-                    Export CSV
+                    {tx('Export CSV')}
                   </Button>
                 </div>
               </DialogHeader>
@@ -989,7 +975,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
             size="icon"
             onClick={captureMap}
             className={toolButtonClass}
-            title="Save Map Snapshot"
+            title={tx('Save Map Snapshot')}
           >
             <Camera className="h-4 w-4" />
           </Button>
@@ -998,7 +984,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
             size="icon"
             onClick={() => setShowStaticLabels(!showStaticLabels)}
             className={toolButtonClass}
-            title="Toggle labels for areas with farmers"
+            title={tx('Toggle labels for areas with farmers')}
           >
             <Eye className="h-4 w-4" />
           </Button>
@@ -1013,7 +999,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                   variant="outline"
                   size="icon"
                   className={toolButtonClass}
-                  title="Open map in a larger view"
+                  title={tx('Open map in a larger view')}
                 >
                   <Maximize2 className="h-4 w-4" />
                 </Button>
@@ -1034,14 +1020,14 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
         
         {legendPosition === 'overlay' && (
           <div
-            className="absolute right-3 top-12 z-10 max-w-[48%] rounded-lg border border-[#E6EAE8] bg-white/95 px-2 py-1.5 shadow-sm backdrop-blur-sm"
+            className="absolute right-3 top-12 z-10 max-w-[48%] rounded-lg border border-[var(--registry-line)] bg-white/95 px-2 py-1.5 shadow-sm backdrop-blur-sm"
           >
-            <div className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-[#6B7280]">
-              {valueLabel} per {mapLevel.type.replace(/s$/, '')}
+            <div className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-[var(--registry-muted)]">
+              {tx('{label} per {level}', { label: valueLabel, level: tx(mapLevel.type.replace(/s$/, '')) })}
             </div>
             <div className="grid gap-[3px]">
               {legendColors.map((color, index) => (
-                <span key={`${color}-${index}`} className="flex items-center gap-1.5 text-[9.5px] text-[#4B5563]">
+                <span key={`${color}-${index}`} className="flex items-center gap-1.5 text-[9.5px] text-[var(--registry-ink2)]">
                   <span
                     className="h-2 w-2 flex-none rounded-[2px] border border-black/5"
                     style={{ background: color }}
@@ -1095,8 +1081,8 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                   y={label.y - 10}
                   textAnchor="middle"
                   className="text-xs font-semibold"
-                  fill="#111827"
-                  stroke="#FFFFFF"
+                  fill="var(--registry-ink)"
+                  stroke="var(--registry-card)"
                   strokeWidth={3}
                   strokeLinejoin="round"
                   paintOrder="stroke"
@@ -1108,8 +1094,8 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
                   y={label.y + 8}
                   textAnchor="middle"
                   className="text-[11px] font-medium"
-                  fill="#374151"
-                  stroke="#FFFFFF"
+                  fill="var(--neutral-750)"
+                  stroke="var(--registry-card)"
                   strokeWidth={3}
                   strokeLinejoin="round"
                   paintOrder="stroke"
@@ -1163,7 +1149,7 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
               <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-muted-foreground">No map data available</p>
+              <p className="text-muted-foreground">{tx('No map data available')}</p>
             </div>
           </div>
         )}
@@ -1171,15 +1157,15 @@ export function EthiopiaMap(props: EthiopiaMapProps) {
 
       {legendPosition === 'below' && (
         <div className={fill ? 'flex-none px-3 pb-2 pt-1' : 'px-4 pb-3.5 pt-1'}>
-          <div className="mb-1.5 text-[10.5px] text-[#6B7280]">
-            {valueLabel.charAt(0).toUpperCase() + valueLabel.slice(1)} per {mapLevel.type.replace(/s$/, '')}
+          <div className="mb-1.5 text-[10.5px] text-[var(--registry-muted)]">
+            {tx('{label} per {level}', { label: valueLabel.charAt(0).toUpperCase() + valueLabel.slice(1), level: tx(mapLevel.type.replace(/s$/, '')) })}
           </div>
           <div className="grid h-[9px] grid-cols-5 overflow-hidden rounded-[3px]">
             {legendColors.map((color, index) => (
               <span key={`${color}-${index}`} style={{ background: color }} />
             ))}
           </div>
-          <div className="mt-1 grid grid-cols-5 text-[10px] text-[#6B7280]">
+          <div className="mt-1 grid grid-cols-5 text-[10px] text-[var(--registry-muted)]">
             {rampLabels.map((label, index) => (
               <span key={`${label}-${index}`} className="text-center">{label}</span>
             ))}
@@ -1197,13 +1183,9 @@ function buildRampLabels(
 ): string[] {
   if (!breaks) return ['0', '—', '—', '—', '—'];
   const [b0, b1, b2] = breaks;
-  return [
-    '0',
-    `1 – ${format(b0)}`,
-    `${format(b0 + 1)} – ${format(b1)}`,
-    `${format(b1 + 1)} – ${format(b2)}`,
-    `${format(b2 + 1)}+`,
-  ];
+  // A band of one value reads "4", not "4 – 4"; an empty band reads "—".
+  const band = (from: number, to: number) => from > to ? '—' : from === to ? format(to) : `${format(from)} – ${format(to)}`;
+  return ['0', band(1, b0), band(b0 + 1, b1), band(b1 + 1, b2), `${format(b2 + 1)}+`];
 }
 
 // Helper for compact number formatting in the list

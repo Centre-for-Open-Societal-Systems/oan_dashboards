@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { REGISTRY_COLORS } from "@/components/registry/registry-ui"
+import { usePreferences } from "@/components/preferences-provider"
 import { RegistryFilters } from "@/components/registry/registry-data"
 
 type ExportFormat = "image" | "pdf" | "csv"
@@ -32,7 +33,6 @@ const BUSY_LABEL: Record<ExportFormat, string> = {
   csv: "Exporting CSV",
 }
 
-const PAGE_BACKGROUND = "#F5F8F6"
 
 function triggerDownload(href: string, filename: string) {
   const link = document.createElement("a")
@@ -90,7 +90,7 @@ async function captureTargetPng(targetId: string): Promise<string> {
     return await toPng(target, {
       cacheBust: true,
       pixelRatio: 2,
-      backgroundColor: PAGE_BACKGROUND,
+      backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--export-page").trim(),
     })
   } finally {
     hidden.forEach(({ el, prev }) => {
@@ -120,6 +120,7 @@ export function ExportDataButton({
   filePrefix: string
   captureTargetId: string
 }) {
+  const { tx } = usePreferences()
   const [state, setState] = useState<ExportState>("idle")
   const [activeFormat, setActiveFormat] = useState<ExportFormat | null>(null)
 
@@ -153,7 +154,8 @@ export function ExportDataButton({
     if (csvSections) {
       const csv = sectionsToCsv(csvSections())
       if (!csv) throw new Error("Nothing to export yet")
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
+      // The byte-order mark makes Excel read the file as UTF-8, so Amharic text survives.
+      const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }))
       triggerDownload(url, filename)
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       return
@@ -197,7 +199,7 @@ export function ExportDataButton({
   }
 
   const isError = state === "error"
-  const label =
+  const label = tx(
     state === "busy" && activeFormat
       ? BUSY_LABEL[activeFormat]
       : state === "done"
@@ -205,6 +207,7 @@ export function ExportDataButton({
         : isError
           ? "Retry export"
           : "Export"
+  )
 
   const TriggerIcon = state === "busy" ? Loader2 : state === "done" ? Check : Download
 
@@ -213,9 +216,9 @@ export function ExportDataButton({
       <DropdownMenuTrigger
         data-export-control="true"
         disabled={state === "busy"}
-        aria-label="Export this dashboard"
-        title="Export this dashboard as image, PDF or CSV"
-        className="inline-flex flex-none items-center gap-1 rounded-md border bg-white px-2 py-[3px] text-[10px] font-semibold outline-none transition-colors hover:bg-[#F2F8F4] disabled:cursor-progress"
+        aria-label={tx("Export this dashboard")}
+        title={tx("Export this dashboard as image, PDF or CSV")}
+        className="inline-flex flex-none items-center gap-1 rounded-md border bg-white px-2 py-[3px] text-[11px] font-semibold outline-none transition-colors hover:bg-[var(--registry-g50)] disabled:cursor-progress"
         style={{
           borderColor: isError ? REGISTRY_COLORS.red : REGISTRY_COLORS.line,
           color: isError ? REGISTRY_COLORS.red : REGISTRY_COLORS.g700,
@@ -227,19 +230,19 @@ export function ExportDataButton({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" sideOffset={6} className="min-w-[168px]">
-        <DropdownMenuLabel className="text-[11px] text-muted-foreground">Export as</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-[11px] text-muted-foreground">{tx("Export as")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="gap-2 text-[13px]" onSelect={() => runExport("image")}>
+        <DropdownMenuItem className="gap-2 text-sm" onSelect={() => runExport("image")}>
           <ImageIcon className="h-4 w-4" />
-          Image (PNG)
+          {tx("Image (PNG)")}
         </DropdownMenuItem>
-        <DropdownMenuItem className="gap-2 text-[13px]" onSelect={() => runExport("pdf")}>
+        <DropdownMenuItem className="gap-2 text-sm" onSelect={() => runExport("pdf")}>
           <FileText className="h-4 w-4" />
-          PDF document
+          {tx("PDF document")}
         </DropdownMenuItem>
-        <DropdownMenuItem className="gap-2 text-[13px]" onSelect={() => runExport("csv")}>
+        <DropdownMenuItem className="gap-2 text-sm" onSelect={() => runExport("csv")}>
           <Sheet className="h-4 w-4" />
-          CSV data
+          {tx("CSV data")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

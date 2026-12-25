@@ -1,0 +1,36 @@
+# New Dev (develop -> dev cluster, namespace commons). The Jenkinsfile deploys the packaged chart with this
+# overlay, and oan-helm's rollback command for a develop version uses it too. The image is in the packaged values.
+ingress:
+  public:
+    enabled: true
+    host: oan-dashboard.development.oanstaging.com
+# A2C and Grievance are read only through their APISIX gateways, which expose the REST API as /v1/...
+dashboardServices:
+  A2C_DASHBOARD_API_URL: https://a2c-service.development.oanstaging.com
+  A2C_DASHBOARD_API_CHARTS_PATH: /v1/charts
+  GRIEVANCE_DASHBOARD_API_URL: https://grievance-service.development.oanstaging.com
+  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: /v1/charts
+  # In-cluster dashboard APIs of the three registries on New Dev; their client secrets are in serviceKeysSecret.
+  FARMER_REGISTRY_DASHBOARD_API_URL: http://farmer-registry-dashboard-api.farmer
+  FARMER_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
+  CROPSOWN_REGISTRY_DASHBOARD_API_URL: http://cropsown-registry-dashboard-api.crop
+  CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
+  LIVESTOCK_REGISTRY_DASHBOARD_API_URL: http://livestock-registry-dashboard-api.livestock
+  LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
+  # Dashboards offered on this environment; empty offers every configured one. Set
+  # DASHBOARDS_DISABLED (e.g. "da") or DASHBOARDS_ENABLED (e.g. "a2c,grievance") to switch some off.
+  DASHBOARDS_ENABLED: ""
+  DASHBOARDS_DISABLED: ""
+  # One service account for every dashboard. In use once DASHBOARD_CLIENT_SECRET is in
+  # serviceKeysSecret, for each dashboard whose own secret is not there.
+  DASHBOARD_TOKEN_URL: https://keycloak.development.oanstaging.com/realms/staff/protocol/openid-connect/token
+  DASHBOARD_CLIENT_ID: oan-dashboards
+  # One role that opens every dashboard read with a service account.
+  DASHBOARD_VIEWER_ROLES: "oan-dashboards:Dashboard Viewer"
+serviceKeysSecret: oan-dashboards-service-keys
+# Staff sign-in. The host above sits under IAM's cookie domain, which sign-in needs.
+iam:
+  url: https://staff-iam.development.oanstaging.com
+  loginProviderId: "1"
+  cookieDomain: .development.oanstaging.com
+  keycloakOrigin: https://keycloak.development.oanstaging.com

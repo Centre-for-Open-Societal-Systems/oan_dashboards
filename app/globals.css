@@ -3,6 +3,379 @@
 
 @custom-variant dark (&:is(.dark *));
 
+:root {
+  /* Dashboard palette. Components read these through components/registry/registry-ui.tsx.
+     Each name points at a theme colour below, so a theme only sets the theme colours. */
+
+  /* Neutrals and greens */
+  --registry-card: var(--surface);
+  --registry-ink: var(--ink);
+  --registry-ink2: var(--ink-2);
+  --registry-muted: var(--muted-ink);
+  --registry-line: var(--line);
+  --registry-line2: var(--line-2);
+  --registry-g900: var(--brand-900);
+  --registry-g700: var(--brand-700);
+  --registry-g600: var(--brand-600);
+  --registry-g500: var(--brand-500);
+  --registry-g100: var(--brand-100);
+  --registry-g50: var(--brand-50);
+  --registry-amber: var(--warning);
+  --registry-amber-soft: var(--warning);
+  --registry-teal: var(--info-stroke);
+  --registry-indigo: var(--alt);
+  --registry-red: var(--danger);
+
+  /* Saturated colours for figures, series and icons */
+  --bright-blue: var(--info-stroke);
+  --bright-blue-soft: var(--info);
+  --bright-sky: var(--info);
+  --bright-teal: var(--info-stroke);
+  --bright-teal-soft: var(--brand-700);
+  --bright-green: var(--success);
+  --bright-green-soft: var(--success);
+  --bright-lime: var(--extra);
+  --bright-yellow: var(--caution);
+  --bright-amber: var(--warning);
+  --bright-orange: var(--warning-stroke);
+  --bright-red: var(--danger);
+  --bright-crimson: var(--danger);
+  --bright-violet: var(--alt);
+  --bright-purple: var(--alt);
+  --bright-pink: var(--extra);
+
+  /* Icon tile backgrounds */
+  --bright-soft-blue: var(--info-tint);
+  --bright-soft-sky: var(--info-tint);
+  --bright-soft-teal: var(--info-tint);
+  --bright-soft-green: var(--success-tint);
+  --bright-soft-lime: var(--extra-tint);
+  --bright-soft-yellow: var(--caution-tint);
+  --bright-soft-amber: var(--caution-tint);
+  --bright-soft-orange: var(--warning-tint);
+  --bright-soft-red: var(--danger-tint);
+  --bright-soft-violet: var(--alt-tint);
+  --bright-soft-purple: var(--alt-tint);
+  --bright-soft-pink: var(--extra-tint);
+
+  /* KPI card washes */
+  --stat-blue-from: var(--info-from);
+  --stat-blue-to: var(--info-wash);
+  --stat-blue-border: var(--info-border);
+  --stat-green-from: var(--success-from);
+  --stat-green-to: var(--success-wash);
+  --stat-green-border: var(--success-border);
+  --stat-peach-from: var(--warning-from);
+  --stat-peach-to: var(--warning-wash);
+  --stat-peach-border: var(--warning-border);
+  --stat-violet-from: var(--alt-from);
+  --stat-violet-to: var(--alt-wash);
+  --stat-violet-border: var(--alt-border);
+  --stat-teal-from: var(--info-from);
+  --stat-teal-to: var(--info-wash);
+  --stat-teal-border: var(--info-border);
+  --stat-amber-from: var(--caution-from);
+  --stat-amber-to: var(--caution-wash);
+  --stat-amber-border: var(--caution-border);
+  --stat-pink-from: var(--extra-from);
+  --stat-pink-to: var(--extra-wash);
+  --stat-pink-border: var(--extra-border);
+  --stat-red-from: var(--danger-from);
+  --stat-red-to: var(--danger-wash);
+  --stat-red-border: var(--danger-border);
+
+  /* Greys, text and soft fills used inside cards */
+  --neutral-100: var(--line-2);
+  --neutral-200: var(--line);
+  --neutral-500: var(--muted-ink);
+  --neutral-600: var(--ink-2);
+  --neutral-700: var(--ink-2);
+  --neutral-750: var(--ink-2);
+  --tile: var(--surface-soft);
+  --track: var(--surface-soft);
+  --chip: var(--surface-soft);
+  --ring-track: var(--surface-soft);
+  --hover: var(--surface-soft);
+  --export-page: var(--page);
+
+  /* Status text and washes */
+  --green-text: var(--success-text);
+  --amber-text: var(--warning-text);
+  --amber-text-deep: var(--warning-text);
+  --blue-text: var(--info-text);
+  --red-text-deep: var(--danger-deep);
+  --red-wash: var(--danger-wash);
+  --amber-wash: var(--warning-wash);
+  --blue-wash: var(--info-wash);
+}
+
+/* Themes. ATI (Default) is the base; Harvest Light and Blue Nile override it through data-theme on <html>.
+   Names match the variables in the "Theme" collection of the OAN Dashboards Figma file. */
+
+/* ATI (Default) */
+:root,
+[data-theme='ati'] {
+  color-scheme: light;
+  --ink: #1A1D1A;
+  --ink-2: #434643;
+  --muted-ink: #6B6F76;
+  --line: #E6E8EB;
+  --line-2: #F1F2F4;
+  --surface: #FFFFFF;
+  --surface-soft: #F4F6F5;
+  --brand-900: #004823;
+  --brand-700: #00632F;
+  --brand-600: #008240;
+  --brand-500: #009147;
+  --brand-100: #CCE6D9;
+  --brand-50: #E3F4EA;
+  --success: #009147;
+  --success-stroke: #009147;
+  --success-text: #00632F;
+  --success-tint: #E3F4EA;
+  --success-wash: #F2FAF6;
+  --success-from: #CCE9DA;
+  --success-border: #B2DEC8;
+  --success-deep: #005E2E;
+  --info: #6FCCDD;
+  --info-stroke: #579FAC;
+  --info-text: #407680;
+  --info-tint: #EBF8FA;
+  --info-wash: #F8FCFD;
+  --info-from: #E2F5F8;
+  --info-border: #D4F0F5;
+  --info-deep: #30575E;
+  --warning: #FAA819;
+  --warning-stroke: #C88614;
+  --warning-text: #94630F;
+  --warning-tint: #FEF3DF;
+  --warning-wash: #FFFBF4;
+  --warning-from: #FEEED1;
+  --warning-border: #FEE5BA;
+  --warning-deep: #6E4A0B;
+  --danger: #DB2727;
+  --danger-stroke: #DB2727;
+  --danger-text: #DB2727;
+  --danger-tint: #FAE1E1;
+  --danger-wash: #FDF4F4;
+  --danger-from: #F8D4D4;
+  --danger-border: #F4BEBE;
+  --danger-deep: #991B1B;
+  --alt: #625641;
+  --alt-stroke: #625641;
+  --alt-text: #625641;
+  --alt-tint: #E9E7E4;
+  --alt-wash: #F7F7F6;
+  --alt-from: #E0DDD9;
+  --alt-border: #D0CCC6;
+  --alt-deep: #453C2E;
+  --caution: #FFDB00;
+  --caution-stroke: #C8A900;
+  --caution-text: #7A6600;
+  --caution-tint: #FFFADB;
+  --caution-wash: #FFFDF2;
+  --caution-from: #FFF8CC;
+  --caution-border: #FFF4B2;
+  --caution-deep: #5E5100;
+  --extra: #91AC34;
+  --extra-stroke: #859E30;
+  --extra-text: #687C25;
+  --extra-tint: #F0F3E3;
+  --extra-wash: #FAFBF5;
+  --extra-from: #E9EED6;
+  --extra-border: #DEE6C2;
+  --extra-deep: #49571A;
+  --series-1: #579FAC;
+  --series-2: #FAA819;
+  --series-3: #6FCCDD;
+  --series-4: #625641;
+  --series-5: #FFDB00;
+  --series-6: #91AC34;
+  --series-7: #009147;
+  --series-8: #00632F;
+  --ramp-1: #E3F4EA;
+  --ramp-2: #A6D8BF;
+  --ramp-3: #4DB27E;
+  --ramp-4: #008240;
+  --ramp-5: #004823;
+  --page: #F6F7F8;
+}
+
+/* Harvest Light */
+[data-theme='harvest-light'] {
+  --ink: #111827;
+  --ink-2: #374151;
+  --muted-ink: #6B7280;
+  --line: #E5E7EB;
+  --line-2: #EEF0F3;
+  --surface: #FFFFFF;
+  --surface-soft: #F7F8FA;
+  --brand-900: #0F4D31;
+  --brand-700: #166534;
+  --brand-600: #1B7A4E;
+  --brand-500: #2A9560;
+  --brand-100: #D3ECDF;
+  --brand-50: #E8F5EE;
+  --success: #1B7A4E;
+  --success-stroke: #1B7A4E;
+  --success-text: #1B7A4E;
+  --success-tint: #E8F5EE;
+  --success-wash: #F4F8F6;
+  --success-from: #D1E4DC;
+  --success-border: #BBD7CA;
+  --success-deep: #135537;
+  --info: #5B8DB8;
+  --info-stroke: #5B8DB8;
+  --info-text: #1D6FA5;
+  --info-tint: #E8EFF5;
+  --info-wash: #F7F9FB;
+  --info-from: #DEE8F1;
+  --info-border: #CEDDEA;
+  --info-deep: #37556F;
+  --warning: #E67E22;
+  --warning-stroke: #DF7A21;
+  --warning-text: #B45309;
+  --warning-tint: #FCEDE0;
+  --warning-wash: #FEF9F4;
+  --warning-from: #FAE5D3;
+  --warning-border: #F8D8BD;
+  --warning-deep: #7A4312;
+  --danger: #C2410C;
+  --danger-stroke: #C2410C;
+  --danger-text: #C2410C;
+  --danger-tint: #F6E4DD;
+  --danger-wash: #FCF6F3;
+  --danger-from: #F3D9CE;
+  --danger-border: #EDC6B6;
+  --danger-deep: #882E08;
+  --alt: #8E6BBF;
+  --alt-stroke: #8E6BBF;
+  --alt-text: #8565B4;
+  --alt-tint: #EFEAF6;
+  --alt-wash: #F9F8FC;
+  --alt-from: #E8E1F2;
+  --alt-border: #DDD3EC;
+  --alt-deep: #5D477E;
+  --caution: #F2B84B;
+  --caution-stroke: #B88C39;
+  --caution-text: #916E2D;
+  --caution-tint: #FDF5E6;
+  --caution-wash: #FEFBF6;
+  --caution-from: #FCF1DB;
+  --caution-border: #FBEAC9;
+  --caution-deep: #664D1F;
+  --extra: #2F9E8F;
+  --extra-stroke: #2F9E8F;
+  --extra-text: #278275;
+  --extra-tint: #E2F1EF;
+  --extra-wash: #F5FAF9;
+  --extra-from: #D5ECE9;
+  --extra-border: #C1E2DD;
+  --extra-deep: #1B5B52;
+  --series-1: #1B7A4E;
+  --series-2: #E67E22;
+  --series-3: #2F9E8F;
+  --series-4: #F2B84B;
+  --series-5: #5B8DB8;
+  --series-6: #8E6BBF;
+  --series-7: #52B788;
+  --series-8: #0F4D31;
+  --ramp-1: #E8F5EE;
+  --ramp-2: #B4DAC7;
+  --ramp-3: #6AB590;
+  --ramp-4: #1B7A4E;
+  --ramp-5: #0F4D31;
+  --page: #FBFAF6;
+}
+
+/* Blue Nile */
+[data-theme='blue-nile'] {
+  --ink: #151A2D;
+  --ink-2: #3F4353;
+  --muted-ink: #696F80;
+  --line: #E4E7EE;
+  --line-2: #F0F2F6;
+  --surface: #FFFFFF;
+  --surface-soft: #F5F6F9;
+  --brand-900: #1E2E63;
+  --brand-700: #26398A;
+  --brand-600: #3654B4;
+  --brand-500: #546EBF;
+  --brand-100: #D7DDF0;
+  --brand-50: #E9EDFB;
+  --success: #2C8F60;
+  --success-stroke: #2C8F60;
+  --success-text: #288458;
+  --success-tint: #E1EFE9;
+  --success-wash: #F4F9F7;
+  --success-from: #D5E9DF;
+  --success-border: #C0DDCF;
+  --success-deep: #1C5C3E;
+  --info: #7F98E6;
+  --info-stroke: #3654B4;
+  --info-text: #5F72AC;
+  --info-tint: #EDF1FC;
+  --info-wash: #F9FAFE;
+  --info-from: #E5EAFA;
+  --info-border: #D9E0F8;
+  --info-deep: #425078;
+  --warning: #F5AE63;
+  --warning-stroke: #D98D2B;
+  --warning-text: #774E18;
+  --warning-tint: #FEF4E9;
+  --warning-wash: #FEFBF7;
+  --warning-from: #FDEFE0;
+  --warning-border: #FCE7D0;
+  --warning-deep: #6A4C2B;
+  --danger: #CC4A42;
+  --danger-stroke: #CC4A42;
+  --danger-text: #CA4941;
+  --danger-tint: #F8E6E5;
+  --danger-wash: #FCF6F6;
+  --danger-from: #F5DBD9;
+  --danger-border: #F0C9C6;
+  --danger-deep: #8D332E;
+  --alt: #AC7A45;
+  --alt-stroke: #AC7A45;
+  --alt-text: #976B3D;
+  --alt-tint: #F3ECE5;
+  --alt-wash: #FBF8F6;
+  --alt-from: #EEE4DA;
+  --alt-border: #E6D7C7;
+  --alt-deep: #6A4B2B;
+  --caution: #D98D2B;
+  --caution-stroke: #CC8528;
+  --caution-text: #A16820;
+  --caution-tint: #FAEFE1;
+  --caution-wash: #FDF9F4;
+  --caution-from: #F7E8D5;
+  --caution-border: #F4DDBF;
+  --caution-deep: #714916;
+  --extra: #9CA2B2;
+  --extra-stroke: #8E93A2;
+  --extra-text: #707580;
+  --extra-tint: #F1F2F4;
+  --extra-wash: #FAFAFB;
+  --extra-from: #EBECF0;
+  --extra-border: #E1E3E8;
+  --extra-deep: #4E525A;
+  --series-1: #3654B4;
+  --series-2: #F5AE63;
+  --series-3: #7F98E6;
+  --series-4: #9CA2B2;
+  --series-5: #BCC8F5;
+  --series-6: #26398A;
+  --series-7: #AC7A45;
+  --series-8: #546EBF;
+  --ramp-1: #E9EDFB;
+  --ramp-2: #C3CCE9;
+  --ramp-3: #879AD2;
+  --ramp-4: #3654B4;
+  --ramp-5: #1E2E63;
+  --page: #F5F6F9;
+}
+
+
 /* Soft fade-in for page and tab content */
 @keyframes pageFade {
   from { opacity: 0; transform: translateY(6px); }

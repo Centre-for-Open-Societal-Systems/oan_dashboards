@@ -1,0 +1,163 @@
+# OAN Dashboards. See docs/deployment.md.
+
+image:
+  repository: ""   # e.g. <account>.dkr.ecr.ap-south-1.amazonaws.com/eoan/oan_dashboards/oan-dashboards
+  tag: ""          # set by CI: <appVersion>-<branch>.<build>@sha256:<digest>
+  pullPolicy: IfNotPresent
+
+# ECR pull secret, created and refreshed by the release (a pre-install/
+# pre-upgrade hook Job, then a CronJob), so the namespace needs no setup and
+# the namespace's default ServiceAccount is left alone. The token comes from
+# the node's IAM role. The pod uses it automatically.
+ecrPullSecret:
+  enabled: true
+  name: oan-dashboards-ecr
+  registry: ""           # default: the host part of image.repository
+  schedule: "0 */8 * * *"
+  awsCliImage: amazon/aws-cli:2.36.43
+  kubectlImage: alpine/k8s:1.31.1
+
+# Further pull secrets for the image, as [{name: ...}].
+imagePullSecrets: []
+
+replicas: 1
+
+# Public aggregate services, as reachable from the pod. One entry per
+# service declared in server/dashboard-services.ts (key = its URL variable).
+dashboardServices:
+  # The A2C platform's base URL. Left empty, the Access to Credit dashboard is
+  # not offered; set it per environment.
+  A2C_DASHBOARD_API_URL: ""
+  # Path of the A2C charts under that URL. Empty means /api/v1/charts (Frappe
+  # directly); set /v1/charts when the URL is A2C's APISIX gateway.
+  A2C_DASHBOARD_API_CHARTS_PATH: ""
+  # The grievance service's base URL. Left empty, the Grievance Redress
+  # dashboard is not offered; set it per environment.
+  GRIEVANCE_DASHBOARD_API_URL: ""
+  # Path of the grievance charts under that URL. Empty means /api/v1/charts (Frappe
+  # directly); set /v1/charts when the URL is grievance's APISIX gateway.
+  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: ""
+  # Optional service accounts for A2C and Grievance (Keycloak client credentials; the
+  # client secrets, A2C_DASHBOARD_CLIENT_SECRET and GRIEVANCE_DASHBOARD_CLIENT_SECRET,
+  # go in serviceKeysSecret). With token URL, client id and secret all set, the service is
+  # read with that account and a viewer needs a role listed in *_VIEWER_ROLES. Otherwise
+  # the viewer's own token is forwarded and the service decides who may see it.
+  A2C_DASHBOARD_TOKEN_URL: ""
+  A2C_DASHBOARD_CLIENT_ID: ""
+  # One service account for every dashboard, used by each that does not set its own client
+  # id and secret. Its secret, DASHBOARD_CLIENT_SECRET, goes in serviceKeysSecret.
+  # With neither that secret nor their own, A2C and Grievance get the viewer's own token.
+  DASHBOARD_TOKEN_URL: ""
+  DASHBOARD_CLIENT_ID: ""
+  # Viewer roles shared by every service that has no *_VIEWER_ROLES of its own, e.g.
+  # "oan-dashboards:Dashboard Viewer". A service's own list, when set, wins.
+  DASHBOARD_VIEWER_ROLES: ""
+  A2C_DASHBOARD_VIEWER_ROLES: ""
+  GRIEVANCE_DASHBOARD_TOKEN_URL: ""
+  GRIEVANCE_DASHBOARD_CLIENT_ID: ""
+  GRIEVANCE_DASHBOARD_VIEWER_ROLES: ""
+  # Which dashboards this deployment offers, by id: a2c, grievance, da, farmer-registry,
+  # crop-sown-registry, livestock-registry. DASHBOARDS_ENABLED, when set, lists the only
+  # ones offered; DASHBOARDS_DISABLED lists ones to leave out. Both empty: every dashboard
+  # whose service is configured. A switched-off dashboard is hidden and its API answers 404.
+  DASHBOARDS_ENABLED: ""
+  DASHBOARDS_DISABLED: ""
+  # The DA services' base URL. The DA Field Visits dashboard also needs the service
+  # account below and DA_DASHBOARD_CLIENT_SECRET in serviceKeysSecret.
+  DA_DASHBOARD_API_URL: ""
+  # Keycloak token endpoint and client of the DA service account (client role charts:read).
+  DA_DASHBOARD_TOKEN_URL: ""
+  DA_DASHBOARD_CLIENT_ID: ""
+  # Viewer roles that may open the DA dashboard, comma-separated: "role" for a realm
+  # role, "client:role" for a client role. Empty: nobody.
+  DA_DASHBOARD_VIEWER_ROLES: ""
+  # The farmer registry's dashboard API. The Farmer Registry dashboard also needs the
+  # registry dashboard's Keycloak client below (charts:read on farmer-registry-dashboard-api)
+  # and FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET in serviceKeysSecret.
+  FARMER_REGISTRY_DASHBOARD_API_URL: ""
+  FARMER_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  FARMER_REGISTRY_DASHBOARD_CLIENT_ID: farmer-registry-dashboard
+  # Empty: DASHBOARD_VIEWER_ROLES applies.
+  FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES: ""
+  # The same for the Crop Sown Registry dashboard (CROPSOWN_REGISTRY_DASHBOARD_CLIENT_SECRET
+  # in serviceKeysSecret).
+  CROPSOWN_REGISTRY_DASHBOARD_API_URL: ""
+  CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  CROPSOWN_REGISTRY_DASHBOARD_CLIENT_ID: cropsown-registry-dashboard
+  CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES: ""
+  # The same for the Livestock Registry dashboard (LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_SECRET
+  # in serviceKeysSecret).
+  LIVESTOCK_REGISTRY_DASHBOARD_API_URL: ""
+  LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL: ""
+  LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_ID: livestock-registry-dashboard
+  LIVESTOCK_REGISTRY_DASHBOARD_VIEWER_ROLES: ""
+
+# Staff sign-in through the registry's IAM (staff portal API). The app must be
+# served under IAM's cookie domain, or the browser never sends it IAM's session
+# cookies. Required: every page and API route needs an IAM session.
+iam:
+  # IAM's staff portal API as the pod reaches it, e.g. https://staff-iam.<domain>.
+  url: ""
+  # The staff row of IAM's login_providers table.
+  loginProviderId: "1"
+  # IAM_STAFF_AUTH_COOKIE_DOMAIN, e.g. .development.oanstaging.com. Used to clear
+  # the session cookies on sign-out when IAM cannot be reached.
+  cookieDomain: ""
+  # Optional: refuse to redirect to a login page outside this origin,
+  # e.g. https://keycloak.development.oanstaging.com.
+  keycloakOrigin: ""
+
+# Public URL of this app, where IAM returns the browser after login.
+# Default: https://<ingress.public.host>.
+publicUrl: ""
+
+# Master Data Service base URL: the only source of map boundaries
+# (MASTER_DATA_URL). In-cluster Service of the commons release.
+masterData:
+  url: http://commons-services-master-data-api.commons
+
+
+# Seconds a dashboard service response is cached (and the warm-up interval).
+cacheTtlSeconds: 900
+
+# Extra environment variables, as NAME: value. Values may use templates.
+# Only services with configured URLs are offered. This application has no
+# database credentials or SQL fallback.
+env: {}
+envFrom: []
+
+# Secret holding the API keys the services' APISIX gateways expect, one variable
+# per service (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY), and the service
+# accounts' secrets (DA_DASHBOARD_CLIENT_SECRET, <REGISTRY>_DASHBOARD_CLIENT_SECRET). Created once
+# per cluster by an admin (deploy/k8s/service-keys-secret.example.yaml), since the
+# deploy role cannot update Secrets; mounted optionally, so it may not exist yet.
+serviceKeysSecret: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 768Mi
+
+service:
+  port: 80
+
+# Hostname routes through the Istio ingress gateway. TLS terminates at the
+# host's nginx, which forwards to the gateway on plain HTTP.
+ingress:
+  # Public hostname on this release's own Istio Gateway.
+  public:
+    enabled: false
+    host: ""             # e.g. oan-dashboard.development.oanstaging.com
+    gatewayName: public-oanstaging
+  # Private hostname on an existing gateway in this namespace (e.g. "internal"
+  # for *.<namespace>.openg2p.test), if one exists.
+  private:
+    enabled: false
+    host: ""
+    gateway: internal
+
+# Selector of the Istio ingress gateway pods.
+istioIngressSelector:
+  istio: ingressgateway

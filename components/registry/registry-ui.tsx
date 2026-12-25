@@ -6,25 +6,26 @@
 
 import React from "react"
 import { AlertTriangle, CircleAlert, Info } from "lucide-react"
+import { usePreferences } from "@/components/preferences-provider"
 
 export const REGISTRY_COLORS = {
-  card: "#FFFFFF",
-  ink: "#111827",
-  ink2: "#4B5563",
-  muted: "#6B7280",
-  line: "#E6EAE8",
-  line2: "#EFF2F0",
-  g900: "#0F5132",
-  g700: "#15803D",
-  g600: "#1B7F4C",
-  g500: "#22C55E",
-  g100: "#E7F5EC",
-  g50: "#F2F8F4",
-  amber: "#F59E0B",
-  amberSoft: "#F0A93B",
-  teal: "#0D9488",
-  indigo: "#6366F1",
-  red: "#DC2626",
+  card: "var(--registry-card)",
+  ink: "var(--registry-ink)",
+  ink2: "var(--registry-ink2)",
+  muted: "var(--registry-muted)",
+  line: "var(--registry-line)",
+  line2: "var(--registry-line2)",
+  g900: "var(--registry-g900)",
+  g700: "var(--registry-g700)",
+  g600: "var(--registry-g600)",
+  g500: "var(--registry-g500)",
+  g100: "var(--registry-g100)",
+  g50: "var(--registry-g50)",
+  amber: "var(--registry-amber)",
+  amberSoft: "var(--registry-amber-soft)",
+  teal: "var(--registry-teal)",
+  indigo: "var(--registry-indigo)",
+  red: "var(--registry-red)",
 } as const
 
 /**
@@ -32,38 +33,38 @@ export const REGISTRY_COLORS = {
  * dashboard so charts read as vividly there as they do in the design.
  */
 export const BRIGHT = {
-  blue: "#2563EB",
-  blueSoft: "#3B82F6",
-  sky: "#0EA5E9",
-  teal: "#0E7490",
-  tealSoft: "#14B8A6",
-  green: "#16A34A",
-  greenSoft: "#22C55E",
-  lime: "#84CC16",
-  yellow: "#EAB308",
-  amber: "#F59E0B",
-  orange: "#F97316",
-  red: "#EF4444",
-  crimson: "#DC2626",
-  violet: "#8B5CF6",
-  purple: "#A855F7",
-  pink: "#EC4899",
+  blue: "var(--bright-blue)",
+  blueSoft: "var(--bright-blue-soft)",
+  sky: "var(--bright-sky)",
+  teal: "var(--bright-teal)",
+  tealSoft: "var(--bright-teal-soft)",
+  green: "var(--bright-green)",
+  greenSoft: "var(--bright-green-soft)",
+  lime: "var(--bright-lime)",
+  yellow: "var(--bright-yellow)",
+  amber: "var(--bright-amber)",
+  orange: "var(--bright-orange)",
+  red: "var(--bright-red)",
+  crimson: "var(--bright-crimson)",
+  violet: "var(--bright-violet)",
+  purple: "var(--bright-purple)",
+  pink: "var(--bright-pink)",
 } as const
 
 /** Icon-tile backgrounds paired with the BRIGHT foreground colours. */
 export const BRIGHT_SOFT = {
-  blue: "#E1EDFD",
-  sky: "#E0F2FE",
-  teal: "#DBF1F3",
-  green: "#DCFCE7",
-  lime: "#ECFCCB",
-  yellow: "#FEF9C3",
-  amber: "#FEF3C7",
-  orange: "#FFEDD5",
-  red: "#FEE2E2",
-  violet: "#EDE9FE",
-  purple: "#FAE8FF",
-  pink: "#FCE7F3",
+  blue: "var(--bright-soft-blue)",
+  sky: "var(--bright-soft-sky)",
+  teal: "var(--bright-soft-teal)",
+  green: "var(--bright-soft-green)",
+  lime: "var(--bright-soft-lime)",
+  yellow: "var(--bright-soft-yellow)",
+  amber: "var(--bright-soft-amber)",
+  orange: "var(--bright-soft-orange)",
+  red: "var(--bright-soft-red)",
+  violet: "var(--bright-soft-violet)",
+  purple: "var(--bright-soft-purple)",
+  pink: "var(--bright-soft-pink)",
 } as const
 
 /**
@@ -71,33 +72,24 @@ export const BRIGHT_SOFT = {
  * a matching border, as in the reference stat cards.
  */
 export const STAT_TINTS = {
-  blue: { from: "#D6E8FC", to: "#F8FBFE", border: "#C7DDF7" },
-  green: { from: "#D6EFE6", to: "#F6FCF9", border: "#C6E7D8" },
-  peach: { from: "#F9E2D4", to: "#FEF8F3", border: "#F3D6C3" },
-  violet: { from: "#E1E1F8", to: "#F6F6FC", border: "#D3D3F1" },
-  teal: { from: "#D8F1F8", to: "#F7FCFE", border: "#C7E8F1" },
-  amber: { from: "#FBEFD2", to: "#FEFBF3", border: "#F5E3B8" },
-  pink: { from: "#FBE0EE", to: "#FEF7FB", border: "#F6CFE3" },
+  blue: { from: "var(--stat-blue-from)", to: "var(--stat-blue-to)", border: "var(--stat-blue-border)" },
+  green: { from: "var(--stat-green-from)", to: "var(--stat-green-to)", border: "var(--stat-green-border)" },
+  peach: { from: "var(--stat-peach-from)", to: "var(--stat-peach-to)", border: "var(--stat-peach-border)" },
+  violet: { from: "var(--stat-violet-from)", to: "var(--stat-violet-to)", border: "var(--stat-violet-border)" },
+  teal: { from: "var(--stat-teal-from)", to: "var(--stat-teal-to)", border: "var(--stat-teal-border)" },
+  amber: { from: "var(--stat-amber-from)", to: "var(--stat-amber-to)", border: "var(--stat-amber-border)" },
+  pink: { from: "var(--stat-pink-from)", to: "var(--stat-pink-to)", border: "var(--stat-pink-border)" },
   /** Reserved for figures that report a failure, not just a low value. */
-  red: { from: "#FBD9D9", to: "#FEF6F6", border: "#F4C0C0" },
+  red: { from: "var(--stat-red-from)", to: "var(--stat-red-to)", border: "var(--stat-red-border)" },
 } as const
 
 export type StatTint = keyof typeof STAT_TINTS
 
 /** Ordered series ramp for donut slices and ranked bars. */
-export const BRIGHT_SERIES = [
-  BRIGHT.blue,
-  BRIGHT.orange,
-  BRIGHT.tealSoft,
-  BRIGHT.violet,
-  BRIGHT.amber,
-  BRIGHT.pink,
-  BRIGHT.greenSoft,
-  BRIGHT.sky,
-] as const
+export const BRIGHT_SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map(step => `var(--series-${step})`)
 
 /** Five-step choropleth ramp shared by the map and its legend. */
-export const REGISTRY_RAMP = ["#F0FDF4", "#BBF7D0", "#4ADE80", "#16A34A", "#15803D"] as const
+export const REGISTRY_RAMP = [1, 2, 3, 4, 5].map(step => `var(--ramp-${step})`)
 
 export const CARD_SHADOW = "0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06)"
 
@@ -170,14 +162,14 @@ export function RegistryCard({
           <div className="min-w-0">
             {title && (
               <h3
-                className={`${dense ? "text-[12px]" : "text-[13.5px]"} font-semibold leading-tight tracking-[-0.1px]`}
+                className={`${dense ? "text-xs" : "text-sm"} font-semibold leading-tight tracking-[-0.1px]`}
                 style={{ color: REGISTRY_COLORS.ink }}
               >
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className={dense ? "text-[10px]" : "mt-0.5 text-[11px]"} style={{ color: REGISTRY_COLORS.muted }}>
+              <p className={dense ? "text-[11px]" : "mt-0.5 text-[11px]"} style={{ color: REGISTRY_COLORS.muted }}>
                 {subtitle}
               </p>
             )}
@@ -253,13 +245,13 @@ export function DeltaChip({ delta, className = "" }: { delta: KpiDelta; classNam
   const style = {
     up: { background: BRIGHT_SOFT.green, color: BRIGHT.green },
     down: { background: BRIGHT_SOFT.red, color: BRIGHT.crimson },
-    flat: { background: "#F1F5F9", color: "#64748B" },
+    flat: { background: "var(--neutral-100)", color: "var(--neutral-500)" },
   }[direction]
   const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "–"
 
   return (
     <span
-      className={`whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-[10px] font-bold ${className}`}
+      className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-bold ${className}`}
       style={style}
       title={delta.note}
     >
@@ -300,7 +292,7 @@ export function RegistryKpi({
   const chipStyle = {
     up: { background: BRIGHT_SOFT.green, color: BRIGHT.green },
     down: { background: BRIGHT_SOFT.red, color: BRIGHT.crimson },
-    flat: { background: "#F1F5F9", color: "#64748B" },
+    flat: { background: "var(--neutral-100)", color: "var(--neutral-500)" },
   }[direction]
   const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "–"
   const wash = tint ? STAT_TINTS[tint] : null
@@ -318,7 +310,7 @@ export function RegistryKpi({
         className={
           wash
             ? "grid h-12 w-12 place-items-center"
-            : "grid h-[38px] w-[38px] place-items-center rounded-[10px]"
+            : "grid h-[38px] w-[38px] place-items-center rounded-lg"
         }
         style={wash ? { color: iconColor } : { background: iconBg, color: iconColor }}
       >
@@ -326,7 +318,7 @@ export function RegistryKpi({
       </div>
 
       <div className="min-w-0">
-        <div className="truncate text-[11.5px] font-medium" style={{ color: wash ? "#334155" : REGISTRY_COLORS.muted }}>
+        <div className="truncate text-xs font-medium" style={{ color: wash ? "var(--neutral-700)" : REGISTRY_COLORS.muted }}>
           {label}
         </div>
         <div
@@ -335,21 +327,21 @@ export function RegistryKpi({
         >
           {loading ? <span className="text-[18px] font-semibold opacity-40">—</span> : value}
           {unit && !loading && (
-            <span className="ml-1 text-[13px] font-semibold tracking-normal" style={{ color: REGISTRY_COLORS.ink2 }}>
+            <span className="ml-1 text-sm font-semibold tracking-normal" style={{ color: REGISTRY_COLORS.ink2 }}>
               {unit}
             </span>
           )}
         </div>
       </div>
 
-      <div className="col-span-full mt-[11px] flex items-center gap-[7px]">
+      <div className="col-span-full mt-[11px] flex items-center gap-2">
         {delta && (
-          <span className="whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-bold" style={chipStyle}>
+          <span className="whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-bold" style={chipStyle}>
             {arrow} {Math.abs(delta.percent).toFixed(1)}%
           </span>
         )}
         {delta && (
-          <span className="truncate text-[10.5px]" style={{ color: REGISTRY_COLORS.muted }}>
+          <span className="truncate text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
             {delta.note}
           </span>
         )}
@@ -405,7 +397,7 @@ export function RegistryStat({
   loading?: boolean
 }) {
   const direction = !delta || Math.abs(delta.percent) < 0.05 ? "flat" : delta.percent > 0 ? "up" : "down"
-  const deltaColor = { up: BRIGHT.green, down: BRIGHT.red, flat: "#64748B" }[direction]
+  const deltaColor = { up: BRIGHT.green, down: BRIGHT.red, flat: "var(--neutral-500)" }[direction]
   const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "–"
   const wash = tint ? STAT_TINTS[tint] : null
   const large = size === "lg"
@@ -413,7 +405,7 @@ export function RegistryStat({
   const caption =
     delta && !loading ? (
       <div
-        className={large ? "text-[11px] font-semibold leading-tight" : "truncate text-[10.5px] font-semibold leading-tight"}
+        className={large ? "text-[11px] font-semibold leading-tight" : "truncate text-[11px] font-semibold leading-tight"}
         style={{ color: deltaColor }}
       >
         {arrow} {Math.abs(delta.percent).toFixed(1)}%{" "}
@@ -423,7 +415,7 @@ export function RegistryStat({
       </div>
     ) : !delta && note && !loading ? (
       <div
-        className={large ? "text-[11px] leading-tight" : "truncate text-[10.5px] leading-tight"}
+        className={large ? "text-[11px] leading-tight" : "truncate text-[11px] leading-tight"}
         style={{ color: REGISTRY_COLORS.muted }}
       >
         {note}
@@ -445,7 +437,7 @@ export function RegistryStat({
       {unit && !loading && (
         <span
           className={
-            large ? "text-[13px] font-semibold @[1180px]:text-[14px]" : "text-[11.5px] font-semibold @[1100px]:text-[13px]"
+            large ? "text-sm font-semibold @[1180px]:text-sm" : "text-xs font-semibold @[1100px]:text-sm"
           }
           style={{ color: REGISTRY_COLORS.ink2 }}
         >
@@ -476,8 +468,8 @@ export function RegistryStat({
             {icon}
           </div>
           <div
-            className="min-w-0 flex-1 text-[13px] font-semibold leading-[1.25] @[1180px]:text-[13.5px]"
-            style={{ color: wash ? "#475569" : REGISTRY_COLORS.muted }}
+            className="min-w-0 flex-1 text-sm font-semibold leading-[1.25] @[1180px]:text-sm"
+            style={{ color: wash ? "var(--neutral-600)" : REGISTRY_COLORS.muted }}
             title={label}
           >
             {label}
@@ -497,7 +489,7 @@ export function RegistryStat({
         className={
           wash
             ? "grid h-12 w-12 flex-none place-items-center"
-            : "grid h-10 w-10 flex-none place-items-center rounded-[10px]"
+            : "grid h-10 w-10 flex-none place-items-center rounded-lg"
         }
         style={wash ? { color: iconColor } : { background: iconBg, color: iconColor }}
       >
@@ -506,8 +498,8 @@ export function RegistryStat({
 
       <div className="min-w-0 flex-1">
         <div
-          className="truncate text-[12.5px] font-medium leading-tight @[1100px]:text-[13px]"
-          style={{ color: wash ? "#475569" : REGISTRY_COLORS.muted }}
+          className="truncate text-xs font-medium leading-tight @[1100px]:text-sm"
+          style={{ color: wash ? "var(--neutral-600)" : REGISTRY_COLORS.muted }}
           title={label}
         >
           {label}
@@ -536,18 +528,18 @@ export function RegistryIndicatorTile({
   delta?: KpiDelta
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded-[10px] px-2 py-1.5" style={{ background: "#F6F8FC" }}>
+    <div className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5" style={{ background: "var(--tile)" }}>
       <span
-        className="grid h-[26px] w-[26px] flex-none place-items-center rounded-[8px]"
+        className="grid h-[26px] w-[26px] flex-none place-items-center rounded-lg"
         style={{ background: iconBg, color: iconColor }}
       >
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-bold leading-tight" style={{ color: REGISTRY_COLORS.ink }}>
+        <span className="block text-sm font-bold leading-tight" style={{ color: REGISTRY_COLORS.ink }}>
           {value}
         </span>
-        <span className="block truncate text-[9.5px]" style={{ color: REGISTRY_COLORS.muted }} title={label}>
+        <span className="block truncate text-[11px]" style={{ color: REGISTRY_COLORS.muted }} title={label}>
           {label}
         </span>
       </span>
@@ -590,7 +582,7 @@ export function ProgressRow({
       <span className="truncate text-[11px]" style={{ color: REGISTRY_COLORS.ink2 }} title={label}>
         {label}
       </span>
-      <span className="h-[7px] overflow-hidden rounded-full" style={{ background: "#F1F4F2" }}>
+      <span className="h-[7px] overflow-hidden rounded-full" style={{ background: "var(--track)" }}>
         <span className="block h-full rounded-full" style={{ width: `${width}%`, background: color }} />
       </span>
       <span className="min-w-[40px] text-right text-[11px] font-semibold" style={{ color: REGISTRY_COLORS.ink }}>
@@ -616,14 +608,14 @@ export function AlertRow({
 }) {
   const tones = {
     danger: { bg: BRIGHT_SOFT.red, color: BRIGHT.crimson },
-    warning: { bg: BRIGHT_SOFT.amber, color: "#B45309" },
-    info: { bg: BRIGHT_SOFT.blue, color: "#1D4ED8" },
+    warning: { bg: BRIGHT_SOFT.amber, color: "var(--amber-text)" },
+    info: { bg: BRIGHT_SOFT.blue, color: "var(--blue-text)" },
   }[tone]
 
   return (
     <div className="flex gap-2">
       <span
-        className="mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-[8px]"
+        className="mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-lg"
         style={{ background: tones.bg, color: tones.color }}
       >
         {icon}
@@ -633,11 +625,11 @@ export function AlertRow({
           <strong className="truncate text-[11px] font-semibold" style={{ color: REGISTRY_COLORS.ink }} title={title}>
             {title}
           </strong>
-          <span className="ml-auto flex-none text-[9.5px]" style={{ color: REGISTRY_COLORS.muted }}>
+          <span className="ml-auto flex-none text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
             {context}
           </span>
         </span>
-        <span className="mt-0.5 block text-[10px] leading-snug" style={{ color: REGISTRY_COLORS.muted }}>
+        <span className="mt-0.5 block text-[11px] leading-snug" style={{ color: REGISTRY_COLORS.muted }}>
           {detail}
         </span>
       </span>
@@ -650,26 +642,27 @@ export function AlertRow({
  * icon tile, and `rank` orders the most serious checks to the top of a list.
  */
 export const SEVERITY_TONES = {
-  danger: { bg: BRIGHT_SOFT.red, wash: "#FEF2F2", color: BRIGHT.crimson, label: "Critical", rank: 0 },
-  warning: { bg: BRIGHT_SOFT.amber, wash: "#FFFBEB", color: "#B45309", label: "Warning", rank: 1 },
-  info: { bg: BRIGHT_SOFT.blue, wash: "#EFF6FF", color: "#1D4ED8", label: "Coverage", rank: 2 },
+  danger: { bg: BRIGHT_SOFT.red, wash: "var(--red-wash)", color: BRIGHT.crimson, label: "Critical", rank: 0 },
+  warning: { bg: BRIGHT_SOFT.amber, wash: "var(--amber-wash)", color: "var(--amber-text)", label: "Warning", rank: 1 },
+  info: { bg: BRIGHT_SOFT.blue, wash: "var(--blue-wash)", color: "var(--blue-text)", label: "Coverage", rank: 2 },
 } as const
 
 export type Severity = keyof typeof SEVERITY_TONES
 
 /** Fault count as a filled badge, so a non-zero value cannot be skimmed past. */
 export function FaultBadge({ count }: { count: number }) {
+  const { tx } = usePreferences()
   if (count <= 0) {
     return (
-      <span className="text-[10.5px] font-semibold" style={{ color: BRIGHT.green }}>
-        Clear
+      <span className="text-[11px] font-semibold" style={{ color: BRIGHT.green }}>
+        {tx("Clear")}
       </span>
     )
   }
 
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
+      className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold"
       style={{ background: BRIGHT_SOFT.red, color: BRIGHT.crimson }}
     >
       <CircleAlert className="h-2.5 w-2.5" />
@@ -678,17 +671,17 @@ export function FaultBadge({ count }: { count: number }) {
   )
 }
 
-/** Header chip that puts the critical fault count next to a card title. */
-export function CriticalCountChip({ count, noun = "critical" }: { count: number; noun?: string }) {
+/** Header chip that puts the critical fault count next to a card title; `label` reads e.g. "3 failing". */
+export function CriticalCountChip({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null
 
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
-      style={{ background: BRIGHT.crimson, color: "#fff" }}
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+      style={{ background: BRIGHT.crimson, color: REGISTRY_COLORS.card }}
     >
       <CircleAlert className="h-3 w-3" />
-      {count} {noun}
+      {label}
     </span>
   )
 }
@@ -711,11 +704,12 @@ export function FaultAlert({
   /** Replaces the tone's default caption when the domain names severities itself. */
   label?: string
 }) {
+  const { tx } = usePreferences()
   const tone = SEVERITY_TONES[severity] || SEVERITY_TONES.info
 
   return (
     <div
-      className="flex items-center gap-2 rounded-[8px] border-l-[3px] py-1 pl-1.5 pr-2"
+      className="flex items-center gap-2 rounded-lg border-l-[3px] py-1 pl-1.5 pr-2"
       style={{ background: tone.wash, borderColor: tone.color }}
     >
       <span
@@ -732,17 +726,17 @@ export function FaultAlert({
       </span>
       <span className="min-w-0 flex-1">
         <strong
-          className="block truncate text-[10.5px] font-semibold leading-tight"
+          className="block truncate text-[11px] font-semibold leading-tight"
           style={{ color: REGISTRY_COLORS.ink }}
           title={title}
         >
           {title}
         </strong>
-        <span className="block truncate text-[9px] leading-tight" style={{ color: tone.color }}>
-          {context} · {label ?? tone.label}
+        <span className="block truncate text-[11px] leading-tight" style={{ color: tone.color }}>
+          {context} · {label ?? tx(tone.label)}
         </span>
       </span>
-      <span className="flex-none text-[14px] font-bold leading-none" style={{ color: tone.color }}>
+      <span className="flex-none text-sm font-bold leading-none" style={{ color: tone.color }}>
         {value}
       </span>
     </div>
@@ -754,7 +748,7 @@ export function MiniColumnBars({
   items,
   color = BRIGHT.teal,
 }: {
-  items: Array<{ name: string; percent: number }>
+  items: Array<{ name: string; percent: number; id?: string }>
   color?: string
 }) {
   const max = items.reduce((acc, item) => Math.max(acc, item.percent), 0) || 100
@@ -762,15 +756,15 @@ export function MiniColumnBars({
   return (
     <div className="flex min-h-0 flex-1 items-end gap-1.5">
       {items.map((item) => (
-        <div key={item.name} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <span className="text-[9px] font-semibold" style={{ color: REGISTRY_COLORS.ink2 }}>
+        <div key={item.id || item.name} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <span className="text-[11px] font-semibold" style={{ color: REGISTRY_COLORS.ink2 }}>
             {item.percent.toFixed(0)}%
           </span>
           <span
             className="w-full rounded-t-[3px]"
             style={{ height: `${Math.max(6, (item.percent / max) * 100)}%`, background: color, minHeight: 6 }}
           />
-          <span className="w-full truncate text-center text-[9px]" style={{ color: REGISTRY_COLORS.muted }} title={item.name}>
+          <span className="w-full truncate text-center text-[11px]" style={{ color: REGISTRY_COLORS.muted }} title={item.name}>
             {item.name}
           </span>
         </div>
@@ -800,7 +794,7 @@ export function SegmentRow({
   return (
     <div className="flex items-center gap-2">
       <span
-        className="grid h-7 w-7 flex-none place-items-center rounded-[8px]"
+        className="grid h-7 w-7 flex-none place-items-center rounded-lg"
         style={{ background: iconBg, color: iconColor }}
       >
         {icon}
@@ -810,11 +804,11 @@ export function SegmentRow({
           {label}
         </span>
         <span className="flex items-baseline gap-1.5">
-          <strong className="text-[12.5px] font-bold" style={{ color: REGISTRY_COLORS.ink }}>
+          <strong className="text-xs font-bold" style={{ color: REGISTRY_COLORS.ink }}>
             {value}
           </strong>
           {share && (
-            <span className="text-[10.5px]" style={{ color: REGISTRY_COLORS.muted }}>
+            <span className="text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
               {share}
             </span>
           )}
@@ -828,16 +822,16 @@ export function SegmentRow({
 /** Boxed figure with a caption, for the small three-up stats inside a panel. */
 export function MiniStat({ value, unit, label }: { value: string; unit?: string; label: string }) {
   return (
-    <div className="rounded-[10px] px-2 py-1.5 text-center" style={{ background: "#F6F8FC" }}>
-      <div className="text-[14px] font-bold leading-tight" style={{ color: REGISTRY_COLORS.ink }}>
+    <div className="rounded-lg px-2 py-1.5 text-center" style={{ background: "var(--tile)" }}>
+      <div className="text-sm font-bold leading-tight" style={{ color: REGISTRY_COLORS.ink }}>
         {value}
         {unit && (
-          <span className="ml-0.5 text-[10px] font-semibold" style={{ color: REGISTRY_COLORS.ink2 }}>
+          <span className="ml-0.5 text-[11px] font-semibold" style={{ color: REGISTRY_COLORS.ink2 }}>
             {unit}
           </span>
         )}
       </div>
-      <div className="mt-0.5 truncate text-[9.5px]" style={{ color: REGISTRY_COLORS.muted }} title={label}>
+      <div className="mt-0.5 truncate text-[11px]" style={{ color: REGISTRY_COLORS.muted }} title={label}>
         {label}
       </div>
     </div>
@@ -846,9 +840,9 @@ export function MiniStat({ value, unit, label }: { value: string; unit?: string;
 
 const STATUS_STYLES: Record<string, { background: string; color: string }> = {
   approved: { background: BRIGHT_SOFT.green, color: BRIGHT.green },
-  pending: { background: BRIGHT_SOFT.amber, color: "#B45309" },
-  under_review: { background: BRIGHT_SOFT.blue, color: "#1D4ED8" },
-  draft: { background: "#F1F5F9", color: "#475569" },
+  pending: { background: BRIGHT_SOFT.amber, color: "var(--amber-text)" },
+  under_review: { background: BRIGHT_SOFT.blue, color: "var(--blue-text)" },
+  draft: { background: "var(--neutral-100)", color: "var(--neutral-600)" },
   rejected: { background: BRIGHT_SOFT.red, color: BRIGHT.crimson },
 }
 
@@ -861,7 +855,7 @@ export function StatusPill({ status }: { status: string }) {
     .join(" ")
 
   return (
-    <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[9.5px] font-semibold" style={style}>
+    <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold" style={style}>
       {label || "Unknown"}
     </span>
   )
@@ -874,7 +868,7 @@ export function SplitBar({ segments }: { segments: Array<{ name: string; value: 
 
   return (
     <div>
-      <div className="flex h-[9px] overflow-hidden rounded-full" style={{ background: "#F1F4F2" }}>
+      <div className="flex h-[9px] overflow-hidden rounded-full" style={{ background: "var(--track)" }}>
         {segments.map((segment) => (
           <span
             key={segment.name}
@@ -885,7 +879,7 @@ export function SplitBar({ segments }: { segments: Array<{ name: string; value: 
       </div>
       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
         {segments.map((segment) => (
-          <span key={segment.name} className="inline-flex items-center gap-1 text-[10px]" style={{ color: REGISTRY_COLORS.ink2 }}>
+          <span key={segment.name} className="inline-flex items-center gap-1 text-[11px]" style={{ color: REGISTRY_COLORS.ink2 }}>
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: segment.color }} />
             {segment.name}
             <strong style={{ color: REGISTRY_COLORS.ink }}>{((segment.value / total) * 100).toFixed(1)}%</strong>
@@ -925,7 +919,7 @@ export function BarList({
   return (
     <div className={dense ? "flex min-h-0 flex-1 flex-col px-3 pb-2 pt-1" : "px-4 pb-4 pt-2.5"}>
       <div
-        className={`flex justify-between ${dense ? "mb-1 flex-none text-[9.5px]" : "mb-1.5 text-[10px]"}`}
+        className={`flex justify-between ${dense ? "mb-1 flex-none text-[11px]" : "mb-1.5 text-[11px]"}`}
         style={{ color: REGISTRY_COLORS.muted }}
       >
         <span />
@@ -941,18 +935,18 @@ export function BarList({
             }`}
           >
             <span
-              className={`truncate ${dense ? "text-[10.5px]" : "text-[11.5px]"}`}
+              className={`truncate ${dense ? "text-[11px]" : "text-xs"}`}
               style={{ color: REGISTRY_COLORS.ink2 }}
               title={item.name}
             >
               {item.name}
             </span>
             <span
-              className={`relative overflow-hidden rounded-[3px] ${dense ? "h-[11px]" : "h-[13px]"}`}
-              style={{ background: "#F3F6F4" }}
+              className={`relative overflow-hidden rounded-sm ${dense ? "h-[11px]" : "h-[13px]"}`}
+              style={{ background: "var(--chip)" }}
             >
               <span
-                className="block h-full rounded-[3px]"
+                className="block h-full rounded-sm"
                 style={{
                   width: `${axis.max > 0 ? (item.value / axis.max) * 100 : 0}%`,
                   background: colors[index % colors.length],
@@ -961,7 +955,7 @@ export function BarList({
             </span>
             <span
               className={`whitespace-nowrap text-right font-semibold ${
-                dense ? "min-w-[46px] text-[10.5px]" : "min-w-[52px] text-[11px]"
+                dense ? "min-w-[46px] text-[11px]" : "min-w-[52px] text-[11px]"
               }`}
               style={{ color: REGISTRY_COLORS.ink2 }}
             >
@@ -980,7 +974,7 @@ export function BarList({
         {axis.ticks.map((tick, index) => (
           <span
             key={tick}
-            className={`absolute -translate-x-1/2 ${dense ? "top-0.5 text-[9px]" : "top-1 text-[9.5px]"}`}
+            className={`absolute -translate-x-1/2 ${dense ? "top-0.5 text-[11px]" : "top-1 text-[11px]"}`}
             style={{
               left: `${(index / (axis.ticks.length - 1)) * 100}%`,
               color: REGISTRY_COLORS.muted,
@@ -1020,7 +1014,7 @@ export function RegistryDonut({
   centerLabel,
   totalLabel,
   totalValue,
-  emptyMessage = "No data for the current filters",
+  emptyMessage,
   compact = false,
   ringSize,
   subInline = false,
@@ -1040,10 +1034,11 @@ export function RegistryDonut({
   subInline?: boolean
   className?: string
 }) {
+  const { tx } = usePreferences()
   const total = segments.reduce((acc, segment) => acc + segment.value, 0)
 
   if (!total) {
-    return <EmptyPanel message={emptyMessage} className={compact ? "px-3 pb-3 pt-1" : "px-4 pb-5 pt-2"} />
+    return <EmptyPanel message={emptyMessage ?? tx("No data for the current filters")} className={compact ? "px-3 pb-3 pt-1" : "px-4 pb-5 pt-2"} />
   }
 
   const radius = 66
@@ -1061,7 +1056,7 @@ export function RegistryDonut({
       style={compact ? undefined : { gridTemplateColumns: `${ring}px minmax(0,1fr)` }}
     >
       <svg viewBox="0 0 200 200" style={{ width: ring, height: ring }} className="flex-none">
-        <circle cx="100" cy="100" r={radius} fill="none" stroke="#F1F3F2" strokeWidth="26" />
+        <circle cx="100" cy="100" r={radius} fill="none" stroke="var(--ring-track)" strokeWidth="26" />
         {segments.map((segment) => {
           const length = (segment.value / total) * circumference
           const dash = `${length} ${circumference - length}`
@@ -1087,22 +1082,22 @@ export function RegistryDonut({
         <text x="100" y="96" textAnchor="middle" className="text-[17px] font-bold" fill={REGISTRY_COLORS.ink}>
           {centerValue}
         </text>
-        <text x="100" y="114" textAnchor="middle" className="text-[9.5px]" fill={REGISTRY_COLORS.muted}>
+        <text x="100" y="114" textAnchor="middle" className="text-[11px]" fill={REGISTRY_COLORS.muted}>
           {centerLabel}
         </text>
       </svg>
 
-      <div className={`grid w-full min-w-0 ${compact ? "gap-[3px]" : "gap-[7px]"}`}>
+      <div className={`grid w-full min-w-0 ${compact ? "gap-1" : "gap-2"}`}>
         {segments.map((segment) => (
           <div
             key={segment.name}
-            className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 ${compact ? "text-[10.5px]" : "text-[11px]"}`}
+            className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 ${compact ? "text-[11px]" : "text-[11px]"}`}
           >
             <span className="h-2 w-2 flex-none rounded-full" style={{ background: segment.color }} />
             <span className="truncate" style={{ color: REGISTRY_COLORS.ink2 }} title={segment.name}>
               {segment.name}
             </span>
-            <span className={`whitespace-nowrap text-right font-bold ${compact ? "text-[10.5px]" : "text-[11px]"}`}>
+            <span className={`whitespace-nowrap text-right font-bold ${compact ? "text-[11px]" : "text-[11px]"}`}>
               {((segment.value / total) * 100).toFixed(1)}%
               {segment.sub && subInline && (
                 <span className="ml-1 font-normal" style={{ color: REGISTRY_COLORS.muted }}>
@@ -1111,14 +1106,14 @@ export function RegistryDonut({
               )}
             </span>
             {segment.sub && !compact && !subInline && (
-              <span className="col-start-2 col-end-4 -mt-[3px] text-[10px]" style={{ color: REGISTRY_COLORS.muted }}>
+              <span className="col-start-2 col-end-4 -mt-[3px] text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
                 {segment.sub}
               </span>
             )}
           </div>
         ))}
         <div
-          className={`flex justify-between border-t ${compact ? "mt-0.5 pt-1 text-[10px]" : "mt-1 pt-[7px] text-[11px]"}`}
+          className={`flex justify-between border-t ${compact ? "mt-0.5 pt-1 text-[11px]" : "mt-1 pt-[7px] text-[11px]"}`}
           style={{ borderColor: REGISTRY_COLORS.line2, color: REGISTRY_COLORS.muted }}
         >
           <span>{totalLabel}</span>
@@ -1159,7 +1154,7 @@ export function RankList({
     <div className={dense ? "flex min-h-0 flex-1 flex-col px-3 pb-2 pt-1" : "px-4 pb-3 pt-2.5"}>
       <div
         className={`flex justify-between border-b ${
-          dense ? "mb-1 flex-none pb-1 text-[9.5px]" : "mb-1 pb-1.5 text-[10px]"
+          dense ? "mb-1 flex-none pb-1 text-[11px]" : "mb-1 pb-1.5 text-[11px]"
         }`}
         style={{ borderColor: REGISTRY_COLORS.line2, color: REGISTRY_COLORS.muted }}
       >
@@ -1167,7 +1162,7 @@ export function RankList({
         <span>{valueHeader}</span>
       </div>
 
-      <div className={dense ? "grid flex-none gap-[3px]" : ""}>
+      <div className={dense ? "grid flex-none gap-1" : ""}>
         {items.map((item, index) => (
           <div
             key={item.name}
@@ -1176,33 +1171,33 @@ export function RankList({
             }`}
           >
             <span
-              className={`grid place-items-center rounded-[4px] font-bold ${
-                dense ? "h-[15px] w-[15px] text-[9px]" : "h-4 w-4 text-[9.5px]"
+              className={`grid place-items-center rounded-sm font-bold ${
+                dense ? "h-[15px] w-[15px] text-[11px]" : "h-4 w-4 text-[11px]"
               }`}
-              style={{ background: "#F3F6F4", color: REGISTRY_COLORS.muted }}
+              style={{ background: "var(--chip)", color: REGISTRY_COLORS.muted }}
             >
               {index + 1}
             </span>
             <span
-              className={`truncate ${dense ? "text-[10.5px]" : "text-[11.5px]"}`}
+              className={`truncate ${dense ? "text-[11px]" : "text-xs"}`}
               style={{ color: REGISTRY_COLORS.ink2 }}
               title={item.name}
             >
               {item.name}
             </span>
             <span
-              className={`overflow-hidden rounded-[3px] ${dense ? "h-[7px]" : "h-2"}`}
-              style={{ background: "#F3F6F4" }}
+              className={`overflow-hidden rounded-sm ${dense ? "h-[7px]" : "h-2"}`}
+              style={{ background: "var(--chip)" }}
             >
               <span
-                className="block h-full rounded-[3px]"
+                className="block h-full rounded-sm"
                 style={{
                   width: `${max > 0 ? (item.value / max) * 100 : 0}%`,
                   background: BRIGHT.blueSoft,
                 }}
               />
             </span>
-            <span className={`whitespace-nowrap font-semibold ${dense ? "text-[10.5px]" : "text-[11px]"}`}>
+            <span className={`whitespace-nowrap font-semibold ${dense ? "text-[11px]" : "text-[11px]"}`}>
               {formatter(item.value)}
             </span>
           </div>
@@ -1219,15 +1214,15 @@ export function RankList({
 export function RampLegend({ title, labels }: { title: string; labels: string[] }) {
   return (
     <div className="px-4 pb-3.5">
-      <div className="mb-1.5 text-[10.5px]" style={{ color: REGISTRY_COLORS.muted }}>
+      <div className="mb-1.5 text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
         {title}
       </div>
-      <div className="grid h-[9px] grid-cols-5 overflow-hidden rounded-[3px]">
+      <div className="grid h-[9px] grid-cols-5 overflow-hidden rounded-sm">
         {REGISTRY_RAMP.map((color) => (
           <span key={color} style={{ background: color }} />
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-5 text-[10px]" style={{ color: REGISTRY_COLORS.muted }}>
+      <div className="mt-1 grid grid-cols-5 text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
         {labels.map((label) => (
           <span key={label} className="text-center">
             {label}
@@ -1243,7 +1238,7 @@ export function RampLegend({ title, labels }: { title: string; labels: string[] 
 export function EmptyPanel({ message, className = "" }: { message: string; className?: string }) {
   return (
     <div className={`flex min-h-[120px] items-center justify-center ${className}`}>
-      <p className="text-[11.5px]" style={{ color: REGISTRY_COLORS.muted }}>
+      <p className="text-xs" style={{ color: REGISTRY_COLORS.muted }}>
         {message}
       </p>
     </div>

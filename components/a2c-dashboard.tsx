@@ -5,9 +5,9 @@
 //
 //   consent request -> approved consent -> registry data share -> loan decision
 //
-// There is no live A2C feed yet, so everything here is backed by the sample data
-// in data/a2c/*.sql. A2C carries its own location P-codes rather than g2p ids,
-// so the sidebar hides the registry filters while this dashboard is selected.
+// Data comes from the A2C platform through its dashboard service (see
+// server/a2c-service.ts). A2C is filtered by lender and by its own location
+// selection, so the sidebar hides the registry filters while it is selected.
 
 import { useMemo } from "react"
 import {
@@ -46,6 +46,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { useChartGroupData } from "@/hooks/use-data"
 import type { A2CFilters } from "@/hooks/use-a2c-filters"
 import { MapWhenVisible } from "@/components/lazy/map-when-visible"
+import { usePreferences } from "@/components/preferences-provider"
 import {
   BRIGHT,
   BRIGHT_SERIES,
@@ -146,20 +147,21 @@ const etb = (value: number) => `ETB ${formatCompact(value)}`
 
 /** Onboarding state of a provider: only ACTIVE lenders can receive registry data. */
 function ProviderPill({ status }: { status: string }) {
+  const { tx } = usePreferences()
   const style =
     status === "ACTIVE"
-      ? { background: BRIGHT_SOFT.green, color: "#166534", dot: BRIGHT.green, label: "Live" }
+      ? { background: BRIGHT_SOFT.green, color: "var(--green-text)", dot: BRIGHT.green, label: "Live" }
       : status === "ONBOARDING"
-        ? { background: BRIGHT_SOFT.amber, color: "#92400E", dot: BRIGHT.amber, label: "Onboarding" }
-        : { background: BRIGHT.crimson, color: "#fff", dot: "#fff", label: "Suspended" }
+        ? { background: BRIGHT_SOFT.amber, color: "var(--amber-text-deep)", dot: BRIGHT.amber, label: "Onboarding" }
+        : { background: BRIGHT.crimson, color: REGISTRY_COLORS.card, dot: REGISTRY_COLORS.card, label: "Suspended" }
 
   return (
     <span
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9.5px] font-bold"
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-bold"
       style={{ background: style.background, color: style.color }}
     >
       <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: style.dot }} />
-      {style.label}
+      {tx(style.label)}
     </span>
   )
 }
@@ -173,6 +175,7 @@ export function A2CDashboard({
   geoJsonData?: { regions: any; zones: any; woredas: any }
   onMapFilterChange: (filters: { region?: string; zone?: string; woreda?: string }) => void
 }) {
+  const { tx, date, calendar } = usePreferences()
   // Every panel below is scoped by the same lender and location selection.
   const { data, loading, error } = useChartGroupData(CHART_NAMES, filters)
   const charts = data?.data || {}
@@ -253,26 +256,26 @@ export function A2CDashboard({
     () =>
       (charts.a2cConsentStatus || [])
         .map((row: any) => ({
-          name: STATUS_LABELS[String(row.status)] || String(row.status),
+          name: tx(STATUS_LABELS[String(row.status)] || String(row.status)),
           value: toNumber(row.requests),
           sub: formatFull(toNumber(row.requests)),
           color: CONSENT_COLORS[String(row.status)] || BRIGHT.blue,
         }))
         .filter((segment: { value: number }) => segment.value > 0),
-    [charts.a2cConsentStatus]
+    [charts.a2cConsentStatus, tx]
   )
 
   const applicationSegments = useMemo(
     () =>
       (charts.a2cApplicationStatus || [])
         .map((row: any) => ({
-          name: STATUS_LABELS[String(row.status)] || String(row.status),
+          name: tx(STATUS_LABELS[String(row.status)] || String(row.status)),
           value: toNumber(row.applications),
           sub: formatFull(toNumber(row.applications)),
           color: APPLICATION_COLORS[String(row.status)] || BRIGHT.blue,
         }))
         .filter((segment: { value: number }) => segment.value > 0),
-    [charts.a2cApplicationStatus]
+    [charts.a2cApplicationStatus, tx]
   )
 
   const products = useMemo(
@@ -290,11 +293,11 @@ export function A2CDashboard({
   const trend = useMemo(
     () =>
       (charts.a2cLoanTrend || []).map((row: any) => ({
-        month: String(row.month),
+        month: date(String(row.month)),
         applications: toNumber(row.applications),
         loansApproved: toNumber(row.loans_approved),
       })),
-    [charts.a2cLoanTrend]
+    [charts.a2cLoanTrend, date]
   )
 
   const datasets = useMemo(
@@ -343,9 +346,9 @@ export function A2CDashboard({
 
   if (error) {
     return (
-      <RegistryCard title="A2C — Access to Credit">
-        <div className="px-4 pb-5 pt-3 text-[12px]" style={{ color: REGISTRY_COLORS.red }}>
-          Failed to load A2C data: {error}
+      <RegistryCard title={tx("Access to Credit")}>
+        <div className="px-4 pb-5 pt-3 text-xs" style={{ color: REGISTRY_COLORS.red }}>
+          {tx("Failed to load A2C data: {error}", { error })}
         </div>
       </RegistryCard>
     )
@@ -362,8 +365,8 @@ export function A2CDashboard({
           tint="blue"
           size="lg"
           value={formatFull(providersOnboarded)}
-          label="Credit Providers"
-          note={`of ${formatFull(providersTotal)} · ${formatFull(providersOnboarding)} onboarding`}
+          label={tx("Credit Providers")}
+          note={tx("of {total} · {onboarding} onboarding", { total: formatFull(providersTotal), onboarding: formatFull(providersOnboarding) })}
           loading={loading}
         />
         <RegistryStat
@@ -373,8 +376,8 @@ export function A2CDashboard({
           tint="violet"
           size="lg"
           value={formatFull(consentRequests)}
-          label="Consent Requests"
-          note={`${formatFull(farmersEnrolled)} farmers enrolled`}
+          label={tx("Consent Requests")}
+          note={tx("{n} farmers enrolled", { n: formatFull(farmersEnrolled) })}
           loading={loading}
         />
         <RegistryStat
@@ -384,8 +387,8 @@ export function A2CDashboard({
           tint="green"
           size="lg"
           value={formatFull(consentsApproved)}
-          label="Approved Consents"
-          note={`${consentApprovalRate.toFixed(1)}% granted`}
+          label={tx("Approved Consents")}
+          note={tx("{pct}% granted", { pct: consentApprovalRate.toFixed(1) })}
           loading={loading}
         />
         <RegistryStat
@@ -395,8 +398,8 @@ export function A2CDashboard({
           tint="teal"
           size="lg"
           value={formatFull(applicationsInProgress)}
-          label="Applications Underway"
-          note={`of ${formatFull(applicationsTotal)} lodged`}
+          label={tx("Applications Underway")}
+          note={tx("of {total} lodged", { total: formatFull(applicationsTotal) })}
           loading={loading}
         />
         <RegistryStat
@@ -406,8 +409,8 @@ export function A2CDashboard({
           tint="teal"
           size="lg"
           value={formatFull(dataSharesDelivered)}
-          label="Registry Datasets Sent"
-          note={`${formatFull(recordsShared)} records shared`}
+          label={tx("Registry Datasets Sent")}
+          note={tx("{n} records shared", { n: formatFull(recordsShared) })}
           loading={loading}
         />
         <RegistryStat
@@ -417,8 +420,8 @@ export function A2CDashboard({
           tint="green"
           size="lg"
           value={formatFull(loansApproved)}
-          label="Loans Approved"
-          note={`${loanApprovalRate.toFixed(1)}% approval rate`}
+          label={tx("Loans Approved")}
+          note={tx("{pct}% approval rate", { pct: loanApprovalRate.toFixed(1) })}
           loading={loading}
         />
         <RegistryStat
@@ -429,8 +432,8 @@ export function A2CDashboard({
           size="lg"
           value={formatFull(openDecisions)}
           valueColor={openDecisions > 0 ? BRIGHT.crimson : undefined}
-          label="Declined & Pending"
-          note={`${formatFull(loansDeclined)} declined · ${formatFull(loansPending)} pending`}
+          label={tx("Declined & Pending")}
+          note={tx("{declined} declined · {pending} pending", { declined: formatFull(loansDeclined), pending: formatFull(loansPending) })}
           loading={loading}
         />
         <RegistryStat
@@ -440,8 +443,8 @@ export function A2CDashboard({
           tint="amber"
           size="lg"
           value={etb(loanValueApproved)}
-          label="Loan Value Facilitated"
-          note={`${etb(averageLoan)} average loan`}
+          label={tx("Loan Value Facilitated")}
+          note={tx("{value} average loan", { value: etb(averageLoan) })}
           loading={loading}
         />
       </section>
@@ -453,13 +456,13 @@ export function A2CDashboard({
           icon={<Map className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.green}
           iconColor={BRIGHT.green}
-          title="Loan Distribution"
+          title={tx("Loan Distribution")}
           subtitle={
             loading
-              ? "Loading loan distribution…"
-              : `Approved value by location · ${formatFull(woredasCovered)} woreda${woredasCovered === 1 ? "" : "s"} · click to drill down`
+              ? tx("Loading loan distribution…")
+              : tx(woredasCovered === 1 ? "Approved value by location · {n} woreda · click to drill down" : "Approved value by location · {n} woredas · click to drill down", { n: formatFull(woredasCovered) })
           }
-          className="flex min-h-[260px] flex-col overflow-hidden @[860px]:min-h-0"
+          className="flex min-h-[300px] flex-col overflow-hidden @[860px]:min-h-0"
           bodyClassName="relative min-h-0 flex-1"
         >
           <MapWhenVisible
@@ -468,8 +471,8 @@ export function A2CDashboard({
             className="absolute inset-0 flex flex-col"
             minHeight="100%"
             variant="registry"
-            popOutTitle="Loan Distribution"
-            valueLabel="ETB approved"
+            popOutTitle={tx("Loan Distribution")}
+            valueLabel={tx("ETB approved")}
             valueFormatter={(value: number) => formatCompact(value)}
             childChartKeys={A2C_CHILD_CHARTS}
             currentFilters={filters}
@@ -484,8 +487,8 @@ export function A2CDashboard({
           icon={<ShieldCheck className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.violet}
           iconColor={BRIGHT.violet}
-          title="Consent Outcomes"
-          subtitle={`${formatFull(consentRequests)} requests raised by providers`}
+          title={tx("Consent Outcomes")}
+          subtitle={tx("{n} requests raised by providers", { n: formatFull(consentRequests) })}
           className="flex min-h-[220px] flex-col @[860px]:min-h-0"
           bodyClassName="flex min-h-0 flex-1 items-center"
         >
@@ -495,9 +498,9 @@ export function A2CDashboard({
             className="w-full"
             segments={consentSegments}
             centerValue={formatFull(consentsApproved)}
-            centerLabel="Approved"
-            totalLabel="Granted"
-            totalValue={`${consentApprovalRate.toFixed(1)}% of ${formatFull(consentRequests)}`}
+            centerLabel={tx("Approved")}
+            totalLabel={tx("Granted")}
+            totalValue={tx("{pct}% of {total}", { pct: consentApprovalRate.toFixed(1), total: formatFull(consentRequests) })}
           />
         </RegistryCard>
 
@@ -506,8 +509,8 @@ export function A2CDashboard({
           icon={<PieChart className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.blue}
           iconColor={BRIGHT.blue}
-          title="Loan Book by Status"
-          subtitle={`${formatFull(applicationsTotal)} applications · ${etb(loanValueRequested)} requested`}
+          title={tx("Loan Book by Status")}
+          subtitle={tx("{applications} applications · {value} requested", { applications: formatFull(applicationsTotal), value: etb(loanValueRequested) })}
           className="flex min-h-[220px] flex-col @[860px]:min-h-0"
           bodyClassName="flex min-h-0 flex-1 items-center"
         >
@@ -517,8 +520,8 @@ export function A2CDashboard({
             className="w-full"
             segments={applicationSegments}
             centerValue={formatFull(loansApproved)}
-            centerLabel="Approved"
-            totalLabel="Value"
+            centerLabel={tx("Approved")}
+            totalLabel={tx("Value")}
             totalValue={etb(loanValueApproved)}
           />
         </RegistryCard>
@@ -528,16 +531,16 @@ export function A2CDashboard({
           icon={<TrendingUp className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.teal}
           iconColor={BRIGHT.teal}
-          title="Credit Pipeline"
-          subtitle="Conversion at each consent gate"
+          title={tx("Credit Pipeline")}
+          subtitle={tx("Conversion at each consent gate")}
           className="flex min-h-0 flex-col"
-          bodyClassName="grid min-h-0 flex-1 content-start gap-[10px] px-3 pb-2.5 pt-2"
+          bodyClassName="grid min-h-0 flex-1 content-start gap-2 px-3 pb-2.5 pt-2"
         >
           <SegmentRow
             icon={<FileClock className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.violet}
             iconColor={BRIGHT.violet}
-            label="Consent requested"
+            label={tx("Consent requested")}
             value={formatFull(consentRequests)}
             share="(100%)"
           />
@@ -545,7 +548,7 @@ export function A2CDashboard({
             icon={<ShieldCheck className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.green}
             iconColor={BRIGHT.green}
-            label="Consent granted"
+            label={tx("Consent granted")}
             value={formatFull(consentsApproved)}
             share={`(${share(consentsApproved, consentRequests).toFixed(1)}%)`}
           />
@@ -553,7 +556,7 @@ export function A2CDashboard({
             icon={<Files className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.teal}
             iconColor={BRIGHT.teal}
-            label="Registry data delivered"
+            label={tx("Registry data delivered")}
             value={formatFull(dataSharesDelivered)}
             share={`(${share(dataSharesDelivered, dataSharesTotal).toFixed(1)}%)`}
           />
@@ -561,7 +564,7 @@ export function A2CDashboard({
             icon={<BadgeCheck className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.blue}
             iconColor={BRIGHT.blue}
-            label="Loan approved"
+            label={tx("Loan approved")}
             value={formatFull(loansApproved)}
             share={`(${share(loansApproved, consentRequests).toFixed(1)}%)`}
           />
@@ -575,35 +578,35 @@ export function A2CDashboard({
           icon={<Landmark className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.blue}
           iconColor={BRIGHT.blue}
-          title="Onboarded Credit Providers"
-          subtitle={`${formatFull(providersOnboarded)} live lenders · ${formatFull(providersOnboarding)} in integration`}
-          className="flex min-h-[240px] flex-col overflow-hidden @[860px]:min-h-0"
+          title={tx("Onboarded Credit Providers")}
+          subtitle={tx("{live} live lenders · {onboarding} in integration", { live: formatFull(providersOnboarded), onboarding: formatFull(providersOnboarding) })}
+          className="flex min-h-[220px] flex-col overflow-hidden @[860px]:min-h-0"
           bodyClassName="min-h-0 flex-1 overflow-hidden px-3 pb-2 pt-1"
         >
           {providers.length === 0 ? (
-            <EmptyPanel message="No credit providers onboarded" />
+            <EmptyPanel message={tx("No credit providers onboarded")} />
           ) : (
             <div>
               <div
-                className="grid grid-cols-[minmax(0,1.5fr)_44px_44px_66px_46px_auto] gap-2 border-b pb-1 text-[9.5px]"
+                className="grid grid-cols-[minmax(0,1.5fr)_44px_44px_66px_46px_auto] gap-2 border-b pb-1 text-[11px]"
                 style={{ borderColor: REGISTRY_COLORS.line2, color: REGISTRY_COLORS.muted }}
               >
-                <span>Provider</span>
-                <span className="text-right">Apps</span>
-                <span className="text-right">Appr.</span>
-                <span className="text-right">Value</span>
-                <span className="text-right">Faults</span>
-                <span className="text-right">Status</span>
+                <span>{tx("Provider")}</span>
+                <span className="text-right">{tx("Apps")}</span>
+                <span className="text-right">{tx("Appr.")}</span>
+                <span className="text-right">{tx("Value")}</span>
+                <span className="text-right">{tx("Faults")}</span>
+                <span className="text-right">{tx("Status")}</span>
               </div>
               {providers.map((row: any) => (
                 <div
                   key={row.name}
-                  className="grid grid-cols-[minmax(0,1.5fr)_44px_44px_66px_46px_auto] items-center gap-2 py-[3px] text-[10.5px]"
+                  className="grid grid-cols-[minmax(0,1.5fr)_44px_44px_66px_46px_auto] items-center gap-2 py-[3px] text-[11px]"
                   style={{ color: REGISTRY_COLORS.ink2 }}
                 >
                   <span className="flex min-w-0 items-baseline gap-1.5">
                     <span
-                      className="grid h-4 w-4 flex-none self-center place-items-center rounded-[5px]"
+                      className="grid h-4 w-4 flex-none self-center place-items-center rounded"
                       style={{
                         background: row.status === "ACTIVE" ? BRIGHT_SOFT.blue : BRIGHT_SOFT.amber,
                         color: row.status === "ACTIVE" ? BRIGHT.blue : BRIGHT.amber,
@@ -618,8 +621,8 @@ export function A2CDashboard({
                     >
                       {row.shortName}
                     </span>
-                    <span className="truncate text-[9px]" style={{ color: REGISTRY_COLORS.muted }}>
-                      {row.providerType}
+                    <span className="truncate text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
+                      {tx(row.providerType)}
                     </span>
                   </span>
                   <span className="text-right">{formatFull(row.applications)}</span>
@@ -646,14 +649,14 @@ export function A2CDashboard({
           icon={<AlertTriangle className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.red}
           iconColor={BRIGHT.crimson}
-          title="Data Sharing Faults"
-          subtitle={`${formatFull(dataSharesFailed)} payloads failed of ${formatFull(dataSharesTotal)} sent`}
-          actions={<CriticalCountChip count={shareFaults.length} noun="failing" />}
+          title={tx("Data Sharing Faults")}
+          subtitle={tx("{failed} payloads failed of {total} sent", { failed: formatFull(dataSharesFailed), total: formatFull(dataSharesTotal) })}
+          actions={<CriticalCountChip count={shareFaults.length} label={tx("{n} failing", { n: shareFaults.length })} />}
           className="flex min-h-0 flex-col overflow-hidden"
-          bodyClassName="grid min-h-0 flex-1 content-start gap-[5px] px-2.5 pb-2 pt-1.5"
+          bodyClassName="grid min-h-0 flex-1 content-start gap-1 px-2.5 pb-2 pt-1.5"
         >
           {shareFaults.length === 0 ? (
-            <EmptyPanel message="Every registry payload delivered" />
+            <EmptyPanel message={tx("Every registry payload delivered")} />
           ) : (
             <>
               {shareFaults.slice(0, 5).map((row: any) => (
@@ -661,13 +664,13 @@ export function A2CDashboard({
                   key={`${row.provider}-${row.dataset}-${row.fault}`}
                   severity="danger"
                   title={row.fault}
-                  context={`${row.provider} · ${row.dataset}`}
+                  context={`${row.provider} · ${tx(row.dataset)}`}
                   value={formatFull(row.records)}
                 />
               ))}
               {shareFaults.length > 5 && (
-                <span className="px-1 text-[9.5px]" style={{ color: REGISTRY_COLORS.muted }}>
-                  +{shareFaults.length - 5} further delivery failures
+                <span className="px-1 text-[11px]" style={{ color: REGISTRY_COLORS.muted }}>
+                  {tx("+{n} further delivery failures", { n: shareFaults.length - 5 })}
                 </span>
               )}
             </>
@@ -679,13 +682,13 @@ export function A2CDashboard({
           icon={<TrendingUp className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.blue}
           iconColor={BRIGHT.blue}
-          title="Applications & Approvals"
-          subtitle="Loan applications lodged per month"
-          className="flex min-h-[200px] flex-col @[860px]:min-h-0"
+          title={tx("Applications & Approvals")}
+          subtitle={calendar === "ethiopian" ? `${tx("Loan applications lodged per month")} · ${tx("Months are Gregorian: this service can’t group by Ethiopian month yet")}` : tx("Loan applications lodged per month")}
+          className="flex min-h-[220px] flex-col @[860px]:min-h-0"
           bodyClassName="min-h-0 flex-1 px-1 pb-1 pt-1"
         >
           {trend.length === 0 ? (
-            <EmptyPanel message="No application history" className="px-3 pb-3" />
+            <EmptyPanel message={tx("No application history")} className="px-3 pb-3" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trend} margin={{ top: 6, right: 10, left: 0, bottom: 0 }}>
@@ -719,7 +722,7 @@ export function A2CDashboard({
                   contentStyle={{ borderRadius: 10, border: `1px solid ${REGISTRY_COLORS.line}`, fontSize: 11 }}
                   formatter={(value: any, name: any) => [
                     formatFull(toNumber(value)),
-                    name === "applications" ? "Applications" : "Approved",
+                    tx(name === "applications" ? "Applications" : "Approved"),
                   ]}
                 />
                 <Area
@@ -728,8 +731,8 @@ export function A2CDashboard({
                   stroke={BRIGHT.blue}
                   strokeWidth={2}
                   fill="url(#a2c-applications-trend)"
-                  dot={{ r: 1.8, fill: "#fff", stroke: BRIGHT.blue, strokeWidth: 1.4 }}
-                  activeDot={{ r: 3.5, fill: BRIGHT.blue, stroke: "#fff", strokeWidth: 1.6 }}
+                  dot={{ r: 1.8, fill: REGISTRY_COLORS.card, stroke: BRIGHT.blue, strokeWidth: 1.4 }}
+                  activeDot={{ r: 3.5, fill: BRIGHT.blue, stroke: REGISTRY_COLORS.card, strokeWidth: 1.6 }}
                 />
                 <Area
                   type="monotone"
@@ -737,8 +740,8 @@ export function A2CDashboard({
                   stroke={BRIGHT.green}
                   strokeWidth={2}
                   fill="url(#a2c-approvals-trend)"
-                  dot={{ r: 1.8, fill: "#fff", stroke: BRIGHT.green, strokeWidth: 1.4 }}
-                  activeDot={{ r: 3.5, fill: BRIGHT.green, stroke: "#fff", strokeWidth: 1.6 }}
+                  dot={{ r: 1.8, fill: REGISTRY_COLORS.card, stroke: BRIGHT.green, strokeWidth: 1.4 }}
+                  activeDot={{ r: 3.5, fill: BRIGHT.green, stroke: REGISTRY_COLORS.card, strokeWidth: 1.6 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -753,20 +756,20 @@ export function A2CDashboard({
           icon={<MapPin className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.green}
           iconColor={BRIGHT.green}
-          title="Programme Locations"
-          subtitle={`${formatFull(farmersEnrolled)} farmers enrolled across ${formatFull(woredasCovered)} woredas`}
+          title={tx("Programme Locations")}
+          subtitle={tx("{farmers} farmers enrolled across {woredas} woredas", { farmers: formatFull(farmersEnrolled), woredas: formatFull(woredasCovered) })}
           className="flex min-h-0 flex-col overflow-hidden"
-          bodyClassName="grid min-h-0 flex-1 content-start gap-[7px] px-3 pb-2.5 pt-2"
+          bodyClassName="grid min-h-0 flex-1 content-start gap-2 px-3 pb-2.5 pt-2"
         >
           {locations.length === 0 ? (
-            <EmptyPanel message="No enrolled locations" />
+            <EmptyPanel message={tx("No enrolled locations")} />
           ) : (
             locations.map((row: any, index: number) => (
               <ProgressRow
                 key={row.woreda}
                 icon={<MapPin className="h-3 w-3" />}
                 iconColor={BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
-                label={`${row.woreda} · ${formatFull(row.farmers)} farmers`}
+                label={`${row.woreda} · ${tx("{farmers} farmers", { farmers: formatFull(row.farmers) })}`}
                 value={formatCompact(row.loanValue)}
                 percent={share(row.loanValue, locationValueMax)}
                 color={BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
@@ -781,20 +784,20 @@ export function A2CDashboard({
           icon={<Wallet className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.amber}
           iconColor={BRIGHT.amber}
-          title="Loan Products"
-          subtitle={`${etb(productValueTotal)} approved across ${formatFull(products.length)} products`}
+          title={tx("Loan Products")}
+          subtitle={tx("{value} approved across {n} products", { value: etb(productValueTotal), n: formatFull(products.length) })}
           className="flex min-h-0 flex-col overflow-hidden"
-          bodyClassName="grid min-h-0 flex-1 content-start gap-[7px] px-3 pb-2.5 pt-2"
+          bodyClassName="grid min-h-0 flex-1 content-start gap-2 px-3 pb-2.5 pt-2"
         >
           {products.length === 0 ? (
-            <EmptyPanel message="No loan products" />
+            <EmptyPanel message={tx("No loan products")} />
           ) : (
             products.map((row: any, index: number) => (
               <ProgressRow
                 key={row.name}
                 icon={PRODUCT_ICONS[row.name] || <Banknote className="h-3 w-3" />}
                 iconColor={BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
-                label={`${row.name} · ${formatFull(row.applications)} apps`}
+                label={`${tx(row.name)} · ${tx("{n} apps", { n: formatFull(row.applications) })}`}
                 value={formatCompact(row.loanValue)}
                 percent={share(row.loanValue, productValueTotal)}
                 color={BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
@@ -809,20 +812,20 @@ export function A2CDashboard({
           icon={<Files className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.teal}
           iconColor={BRIGHT.teal}
-          title="Registry Datasets Shared"
-          subtitle={`${formatFull(recordsShared)} records delivered to lenders`}
+          title={tx("Registry Datasets Shared")}
+          subtitle={tx("{n} records delivered to lenders", { n: formatFull(recordsShared) })}
           className="flex min-h-0 flex-col overflow-hidden"
-          bodyClassName="grid min-h-0 flex-1 content-start gap-[7px] px-3 pb-2.5 pt-2"
+          bodyClassName="grid min-h-0 flex-1 content-start gap-2 px-3 pb-2.5 pt-2"
         >
           {datasets.length === 0 ? (
-            <EmptyPanel message="No datasets shared" />
+            <EmptyPanel message={tx("No datasets shared")} />
           ) : (
             datasets.map((row: any, index: number) => (
               <ProgressRow
                 key={row.name}
                 icon={DATASET_ICONS[row.name] || <Files className="h-3 w-3" />}
                 iconColor={row.failed > 0 ? BRIGHT.crimson : BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
-                label={row.failed > 0 ? `${row.name} · ${formatFull(row.failed)} failed` : row.name}
+                label={row.failed > 0 ? `${tx(row.name)} · ${tx("{n} failed", { n: formatFull(row.failed) })}` : tx(row.name)}
                 value={formatFull(row.shares)}
                 percent={share(row.shares, datasetShareMax)}
                 color={row.failed > 0 ? BRIGHT.crimson : BRIGHT_SERIES[index % BRIGHT_SERIES.length]}
@@ -837,21 +840,21 @@ export function A2CDashboard({
           icon={<ThumbsDown className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.red}
           iconColor={BRIGHT.crimson}
-          title="Why Loans Were Declined"
-          subtitle={`${formatFull(loansDeclined)} declined · ${formatFull(loansPending)} awaiting a decision`}
-          actions={<CriticalCountChip count={loansDeclined} noun="declined" />}
+          title={tx("Why Loans Were Declined")}
+          subtitle={tx("{declined} declined · {pending} awaiting a decision", { declined: formatFull(loansDeclined), pending: formatFull(loansPending) })}
+          actions={<CriticalCountChip count={loansDeclined} label={tx("{n} declined", { n: formatFull(loansDeclined) })} />}
           className="flex min-h-0 flex-col overflow-hidden"
-          bodyClassName="grid min-h-0 flex-1 content-start gap-[7px] px-3 pb-2.5 pt-2"
+          bodyClassName="grid min-h-0 flex-1 content-start gap-2 px-3 pb-2.5 pt-2"
         >
           {declineReasons.length === 0 ? (
-            <EmptyPanel message="No declined applications" />
+            <EmptyPanel message={tx("No declined applications")} />
           ) : (
             declineReasons.map((row: any) => (
               <ProgressRow
                 key={row.name}
                 icon={DECLINE_ICONS[row.name] || <ShieldX className="h-3 w-3" />}
                 iconColor={BRIGHT.crimson}
-                label={row.name}
+                label={tx(row.name)}
                 value={formatFull(row.applications)}
                 percent={share(row.applications, declineMax)}
                 color={BRIGHT.crimson}
@@ -865,29 +868,28 @@ export function A2CDashboard({
       {/* Source ribbon */}
       <div
         className="flex flex-none items-center gap-2 rounded-xl border px-4 py-1 text-[11px]"
-        style={{ borderColor: "#FBD9D9", background: "#FEF6F6", color: "#7F1D1D" }}
+        style={{ borderColor: "var(--stat-red-border)", background: "var(--stat-red-to)", color: "var(--red-text-deep)" }}
       >
         <CircleAlert className="h-4 w-4 flex-none" />
-        <strong className="font-semibold">Sample data:</strong>
+        <strong className="font-semibold">{tx("Sample data:")}</strong>
         <span className="min-w-0 flex-1 truncate">
-          A2C has no live feed yet. Figures come from data/a2c/*.sql — {formatFull(farmersEnrolled)} farmers in Jimma,
-          Gumbichu and Adea — and are not affected by the registry filters.
-          {providerFaults > 0 ? ` ${formatFull(providerFaults)} delivery faults across lenders.` : ""}
+          {tx("A2C has no live feed yet. Figures come from data/a2c/*.sql — {n} farmers in Jimma, Gumbichu and Adea — and are not affected by the registry filters.", { n: formatFull(farmersEnrolled) })}
+          {providerFaults > 0 ? ` ${tx("{n} delivery faults across lenders.", { n: formatFull(providerFaults) })}` : ""}
         </span>
         <ExportDataButton
           filePrefix="a2c-access-to-credit"
           captureTargetId="dashboard-a2c"
           csvSections={() => [
-            { name: "Credit providers", rows: charts.a2cProviders || [] },
-            { name: "Programme locations", rows: charts.a2cLocationSummary || [] },
-            { name: "Loans by region", rows: charts.a2cLoansByRegion || [] },
-            { name: "Consent status", rows: charts.a2cConsentStatus || [] },
-            { name: "Application status", rows: charts.a2cApplicationStatus || [] },
-            { name: "Loan products", rows: charts.a2cLoanProducts || [] },
-            { name: "Applications per month", rows: charts.a2cLoanTrend || [] },
-            { name: "Registry datasets shared", rows: charts.a2cDataShares || [] },
-            { name: "Data sharing faults", rows: charts.a2cDataShareFaults || [] },
-            { name: "Decline reasons", rows: charts.a2cDeclineReasons || [] },
+            { name: tx("Credit providers"), rows: charts.a2cProviders || [] },
+            { name: tx("Programme locations"), rows: charts.a2cLocationSummary || [] },
+            { name: tx("Loans by region"), rows: charts.a2cLoansByRegion || [] },
+            { name: tx("Consent status"), rows: charts.a2cConsentStatus || [] },
+            { name: tx("Application status"), rows: charts.a2cApplicationStatus || [] },
+            { name: tx("Loan products"), rows: charts.a2cLoanProducts || [] },
+            { name: tx("Applications per month"), rows: charts.a2cLoanTrend || [] },
+            { name: tx("Registry datasets shared"), rows: charts.a2cDataShares || [] },
+            { name: tx("Data sharing faults"), rows: charts.a2cDataShareFaults || [] },
+            { name: tx("Decline reasons"), rows: charts.a2cDeclineReasons || [] },
           ]}
         />
       </div>
