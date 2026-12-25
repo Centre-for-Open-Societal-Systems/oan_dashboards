@@ -131,7 +131,7 @@ pipeline {
             agent { label 'oan-ci-deploy' }
             environment {
                 KUBECONFIG_CREDENTIAL = "${env.BRANCH_NAME == 'staging' ? 'staging-farmer-kubeconfig' : 'oan-dashboards-dev-kubeconfig'}"
-                PUBLIC_HOST           = "${env.BRANCH_NAME == 'staging' ? 'oan-dashboard.oanstaging.com' : 'oan-dashboard.development.oanstaging.com'}"
+                PUBLIC_HOST           = "${env.BRANCH_NAME == 'staging' ? 'oan-dashboard.qa.oanstaging.com' : 'oan-dashboard.development.oanstaging.com'}"
                 // The A2C platform the Access to Credit dashboard reads (its public
                 // charts API), always through A2C's APISIX gateway, never the backend
                 // host directly. The gateway exposes the REST API as /v1/..., hence
@@ -144,12 +144,8 @@ pipeline {
                 // has no grievance deploy reachable yet.
                 GRIEVANCE_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://grievance-service.development.oanstaging.com'}"
                 GRIEVANCE_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
-                // Dashboards this deployment offers, by id (see docs/configuration.md). Both
-                // empty: every dashboard whose service is configured. develop reads its own
-                // from helm/oan-dashboards/values-dev.yaml.
-                DASHBOARDS_ENABLED                  = ''
-                DASHBOARDS_DISABLED                 = ''
-                // develop's values above are also in values-dev.yaml, which its deploy uses: keep them in step.
+                // Staging's other settings are in helm/oan-dashboards/values-staging.yaml, and
+                // develop's in values-dev.yaml (keep develop's values above in step with it).
             }
             stages {
                 stage('Prepare') {
@@ -225,31 +221,11 @@ pipeline {
                                     helm upgrade --install ${HELM_RELEASE} "${env.CHART_ARCHIVE}" -n ${HELM_NAMESPACE} \
                                         -f ${VALUES_OVERLAY} --wait --timeout 10m
                                 else
-                                    cat > /tmp/values-oan-cicd-\${BUILD_NUMBER}.yaml <<EOF
-image:
-  repository: ${ECR_REGISTRY}/${ECR_REPOSITORY}
-  tag: "${env.IMAGE_REF}"
-ingress:
-  public:
-    enabled: true
-    host: ${PUBLIC_HOST}
-dashboardServices:
-  A2C_DASHBOARD_API_URL: "${env.A2C_DASHBOARD_API_URL ?: ''}"
-  A2C_DASHBOARD_API_CHARTS_PATH: "${env.A2C_DASHBOARD_API_CHARTS_PATH ?: ''}"
-  GRIEVANCE_DASHBOARD_API_URL: "${env.GRIEVANCE_DASHBOARD_API_URL ?: ''}"
-  GRIEVANCE_DASHBOARD_API_CHARTS_PATH: "${env.GRIEVANCE_DASHBOARD_API_CHARTS_PATH ?: ''}"
-  DASHBOARDS_ENABLED: "${env.DASHBOARDS_ENABLED ?: ''}"
-  DASHBOARDS_DISABLED: "${env.DASHBOARDS_DISABLED ?: ''}"
-serviceKeysSecret: oan-dashboards-service-keys
-iam:
-  url: https://staff-iam.qa.oanstaging.com
-  loginProviderId: "1"
-  cookieDomain: .qa.oanstaging.com
-  keycloakOrigin: https://keycloak.qa.oanstaging.com
-EOF
                                     helm upgrade --install ${HELM_RELEASE} ${HELM_CHART_DIR} -n ${HELM_NAMESPACE} \
-                                        -f /tmp/values-oan-cicd-\${BUILD_NUMBER}.yaml --wait --timeout 10m
-                                    rm -f /tmp/values-oan-cicd-\${BUILD_NUMBER}.yaml
+                                        -f ${HELM_CHART_DIR}/values-staging.yaml \
+                                        --set-string image.repository=${ECR_REGISTRY}/${ECR_REPOSITORY} \
+                                        --set-string image.tag=${env.IMAGE_REF} \
+                                        --wait --timeout 10m
                                 fi
 
                                 kubectl rollout status deployment/${HELM_RELEASE} -n ${HELM_NAMESPACE} --timeout=180s
