@@ -129,7 +129,7 @@ has a `Jenkinsfile`: `develop` (deploys to dev) and `staging` (deploys to stagin
 Nothing else is configured on the job:
 
 - `AWS_ACCOUNT_ID` is a global Jenkins variable.
-- `aws-ecr-creds`, `gen2-dev-kubeconfig` and `staging-farmer-kubeconfig` already exist and are shared
+- `aws-ecr-creds`, `gen2-dev-kubeconfig` and `oan-dashboards-qa-kubeconfig` already exist and are shared
   with the farmer registry.
 - The deploy stage runs on `oan-ci-deploy` (on-demand agent in the cluster VPC), which has `helm`, `kubectl` and access to both cluster APIs.
 
