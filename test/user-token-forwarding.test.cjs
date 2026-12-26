@@ -1,65 +1,32 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS harness loads TypeScript server modules. */
-// Verifies that /api/charts and /api/charts/:chartId forward the viewer's IAM
-// bearer token to upstream dashboard services without a shared cross-user cache.
+// Verifies that /api/charts and /api/charts/:chartId read dashboard services with the
+// service account and never forward the viewer's IAM token to them.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { createServer } = require('node:http');
 const { app } = require('./route-harness.cjs');
+const { startRealm, VIEWER } = require('./staff-realm.cjs');
 
-test('chart routes forward the viewer bearer token and do not share a cross-user row cache', async () => {
+test('chart routes read with the service account and never forward the viewer bearer token', async () => {
   const seen = [];
-  const server = createServer((request, response) => {
+  const env = base => ({ GRIEVANCE_DASHBOARD_API_URL: base, GRIEVANCE_DASHBOARD_API_KEY: 'gw-key', A2C_DASHBOARD_API_URL: undefined });
+  const realm = await startRealm('dashboards-forwarding-test', env, (request, response) => {
     seen.push({ url: request.url, auth: request.headers.authorization, apikey: request.headers.apikey });
-    response.setHeader('Content-Type', 'application/json');
-    response.end(JSON.stringify([{ tokenSeen: request.headers.authorization }]));
+    response.end(JSON.stringify([{ grievances: 7 }]));
   });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  const prevUrl = process.env.GRIEVANCE_DASHBOARD_API_URL;
-  const prevKey = process.env.GRIEVANCE_DASHBOARD_API_KEY;
-  const prevA2c = process.env.A2C_DASHBOARD_API_URL;
-  process.env.GRIEVANCE_DASHBOARD_API_URL = base;
-  process.env.GRIEVANCE_DASHBOARD_API_KEY = 'gw-key';
-  delete process.env.A2C_DASHBOARD_API_URL;
 
   try {
-    const resA = await app.fetch(new Request('http://review/api/charts?charts=grvKpis', {
-      headers: { cookie: 'X-Access-Token=user-token-a' },
-    }));
-    assert.equal(resA.status, 200);
-    const bodyA = await resA.json();
-    assert.equal(bodyA.summary.failed, 0);
-    assert.equal(bodyA.data.grvKpis.data[0].tokenSeen, 'Bearer user-token-a');
+    for (const [target, sub] of [['/api/charts?charts=grvKpis', 'a'], ['/api/charts?charts=grvKpis&region=ET04', 'b'], ['/api/charts/grvKpis', 'a']]) {
+      const res = await app.fetch(new Request(`http://review${target}`, {
+        headers: { cookie: `X-Access-Token=${realm.jwt({ ...VIEWER, sub })}` },
+      }));
+      assert.equal(res.status, 200, target);
+    }
 
-    const resB = await app.fetch(new Request('http://review/api/charts?charts=grvKpis&region=ET04', {
-      headers: { cookie: 'X-Access-Token=user-token-b' },
-    }));
-    assert.equal(resB.status, 200);
-    const bodyB = await resB.json();
-    assert.equal(bodyB.summary.failed, 0);
-    assert.equal(bodyB.data.grvKpis.data[0].tokenSeen, 'Bearer user-token-b');
-
-    const resSingle = await app.fetch(new Request('http://review/api/charts/grvKpis', {
-      headers: { cookie: 'X-Access-Token=user-token-a' },
-    }));
-    assert.equal(resSingle.status, 200);
-    const bodySingle = await resSingle.json();
-    assert.equal(bodySingle.data[0].tokenSeen, 'Bearer user-token-a');
-
-    const chartCalls = seen.filter(entry => entry.url.startsWith('/api/v1/charts/grvKpis'));
-    assert.equal(chartCalls.length, 3);
-    assert.deepEqual(
-      chartCalls.map(entry => entry.auth),
-      ['Bearer user-token-a', 'Bearer user-token-b', 'Bearer user-token-a'],
-    );
-    assert.ok(chartCalls.every(entry => entry.apikey === 'gw-key'));
+    assert.equal(seen.length, 3);
+    assert.ok(seen.every(entry => entry.url.startsWith('/api/v1/charts/grvKpis')));
+    assert.ok(seen.every(entry => entry.auth === 'Bearer system-token'));
+    assert.ok(seen.every(entry => entry.apikey === 'gw-key'));
   } finally {
-    if (prevUrl === undefined) delete process.env.GRIEVANCE_DASHBOARD_API_URL;
-    else process.env.GRIEVANCE_DASHBOARD_API_URL = prevUrl;
-    if (prevKey === undefined) delete process.env.GRIEVANCE_DASHBOARD_API_KEY;
-    else process.env.GRIEVANCE_DASHBOARD_API_KEY = prevKey;
-    if (prevA2c === undefined) delete process.env.A2C_DASHBOARD_API_URL;
-    else process.env.A2C_DASHBOARD_API_URL = prevA2c;
-    await new Promise(resolve => server.close(resolve));
+    await realm.restore();
   }
 });
