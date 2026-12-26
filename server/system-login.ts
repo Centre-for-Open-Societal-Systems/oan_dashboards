@@ -1,16 +1,6 @@
-// A service account's bearer token (Keycloak client credentials), for a service the
-// dashboards read as a system rather than as the signed-in viewer, and the check of the
-// viewer's own roles that decides who may open that service's dashboard.
+// The dashboards' one service account (Keycloak client credentials), which every service is
+// read with, and the check of the viewer's own role that decides who may see them.
 import { createPublicKey, verify, type JsonWebKey } from 'node:crypto'
-
-export interface SystemLogin {
-  /** Environment variables holding the token endpoint, client id and client secret. */
-  tokenUrlEnv: string
-  clientIdEnv: string
-  clientSecretEnv: string
-  /** Falls back to the deployment's one shared service account (DASHBOARD_CLIENT_ID and _SECRET). */
-  sharedFallback?: boolean
-}
 
 const EARLY_REFRESH_MS = 30_000
 const KEYS_TTL_MS = 10 * 60_000
@@ -25,31 +15,21 @@ const realmKeys = (holder.__realmKeys ??= new Map())
 
 const env = (name: string) => process.env[name]?.trim() || undefined
 
-/**
- * The token endpoint and client a service is read with. Its own client wins when both its id
- * and secret are set; otherwise the shared one, so an id is never paired with another's secret.
- */
-function credentials(login: SystemLogin) {
-  let clientId = env(login.clientIdEnv)
-  let clientSecret = env(login.clientSecretEnv)
-  let tokenUrl = env(login.tokenUrlEnv)
-  if (login.sharedFallback) {
-    tokenUrl ??= env('DASHBOARD_TOKEN_URL')
-    if (!clientId || !clientSecret) {
-      clientId = env('DASHBOARD_CLIENT_ID')
-      clientSecret = env('DASHBOARD_CLIENT_SECRET')
-    }
-  }
+/** The token endpoint and client every service is read with. */
+function credentials() {
+  const tokenUrl = env('DASHBOARD_TOKEN_URL')
+  const clientId = env('DASHBOARD_CLIENT_ID')
+  const clientSecret = env('DASHBOARD_CLIENT_SECRET')
   return tokenUrl && clientId && clientSecret ? { tokenUrl, clientId, clientSecret } : undefined
 }
 
-export function systemLoginConfigured(login: SystemLogin): boolean {
-  return Boolean(credentials(login))
+export function systemLoginConfigured(): boolean {
+  return Boolean(credentials())
 }
 
 /** The realm that issues the service account's tokens, from its token endpoint. */
-function realmOf(login: SystemLogin) {
-  return credentials(login)?.tokenUrl.replace(/\/protocol\/openid-connect\/token\/?$/, '')
+function realmOf() {
+  return credentials()?.tokenUrl.replace(/\/protocol\/openid-connect\/token\/?$/, '')
 }
 
 /** A value fetched once and shared until it expires; a failed fetch is not kept. */
@@ -73,10 +53,10 @@ async function getJson(url: string, init?: RequestInit) {
   return response.json()
 }
 
-export function systemToken(login: SystemLogin): Promise<string> {
-  const account = credentials(login)
-  if (!account) return Promise.reject(new Error(`${login.tokenUrlEnv} and its client are not set`))
-  return shared(tokens, login.clientIdEnv, async () => {
+export function systemToken(): Promise<string> {
+  const account = credentials()
+  if (!account) return Promise.reject(new Error('DASHBOARD_TOKEN_URL, _CLIENT_ID and _CLIENT_SECRET are not set'))
+  return shared(tokens, account.clientId, async () => {
     const body = await getJson(account.tokenUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
@@ -102,8 +82,8 @@ interface Claims {
  * The claims of a viewer's access token, once its signature, issuer and expiry check out
  * against the realm the service account belongs to (the staff realm). Otherwise null.
  */
-async function verifiedClaims(token: string, login: SystemLogin): Promise<Claims | null> {
-  const realm = realmOf(login)
+async function verifiedClaims(token: string): Promise<Claims | null> {
+  const realm = realmOf()
   const [head, payload, signature] = token.split('.')
   if (!realm || !head || !payload || !signature) return null
   try {
@@ -126,9 +106,9 @@ async function verifiedClaims(token: string, login: SystemLogin): Promise<Claims
  * Whether the viewer holds one of the allowed roles: "role" for a realm role,
  * "client:role" for a role of that client.
  */
-export async function viewerHasRole(token: string, login: SystemLogin, allowed: string[]): Promise<boolean> {
+export async function viewerHasRole(token: string, allowed: string[]): Promise<boolean> {
   if (!allowed.length) return false
-  const claims = await verifiedClaims(token, login)
+  const claims = await verifiedClaims(token)
   if (!claims) return false
   return allowed.some(entry => {
     const split = entry.lastIndexOf(':')

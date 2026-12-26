@@ -16,7 +16,7 @@ is local liveness. `GET /api/charts?charts=<ids>&<filters>` returns per-chart ro
 errors and a summary; `GET /api/charts/<id>` returns one chart. Public map endpoints
 remain under `/api/maps/*` for A2C. `/api/maps/{regions,zones,woredas}` serve GeoJSON from Master Data (`MASTER_DATA_URL`); no geography is bundled in the image, and a level without polygons or an unreachable Master Data gives an empty FeatureCollection.
 
-The A2C adapter maps service location names to public boundary codes and sends
+The A2C adapter matches service locations to Master Data units by code (by name only where a code is missing) and sends
 provider/location filters to A2C. Grievance uses region and category filters.
 Gateway API keys stay in server headers and never reach the browser.
 

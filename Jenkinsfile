@@ -133,15 +133,13 @@ pipeline {
                 // The A2C platform the Access to Credit dashboard reads (its public
                 // charts API), always through A2C's APISIX gateway, never the backend
                 // host directly. The gateway exposes the REST API as /v1/..., hence
-                // the charts path. Empty hides that dashboard: staging has no A2C
-                // gateway reachable from its cluster yet.
-                A2C_DASHBOARD_API_URL               = "${env.BRANCH_NAME == 'staging' ? '' : 'https://a2c-service.development.oanstaging.com'}"
-                A2C_DASHBOARD_API_CHARTS_PATH       = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
+                // the charts path. Empty hides that dashboard.
+                A2C_DASHBOARD_API_URL               = "${env.BRANCH_NAME == 'staging' ? 'https://a2c-service.qa.oanstaging.com' : 'https://a2c-service.development.oanstaging.com'}"
+                A2C_DASHBOARD_API_CHARTS_PATH       = '/v1/charts'
                 // The grievance service the Grievance Redress dashboard reads, through
-                // its APISIX gateway (/v1/charts). Empty hides that dashboard: staging
-                // has no grievance deploy reachable yet.
-                GRIEVANCE_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? '' : 'https://grievance-service.development.oanstaging.com'}"
-                GRIEVANCE_DASHBOARD_API_CHARTS_PATH = "${env.BRANCH_NAME == 'staging' ? '' : '/v1/charts'}"
+                // its APISIX gateway (/v1/charts). Empty hides that dashboard.
+                GRIEVANCE_DASHBOARD_API_URL         = "${env.BRANCH_NAME == 'staging' ? 'https://grievance-service.qa.oanstaging.com' : 'https://grievance-service.development.oanstaging.com'}"
+                GRIEVANCE_DASHBOARD_API_CHARTS_PATH = '/v1/charts'
                 // Staging's other settings are in helm/oan-dashboards/values-staging.yaml, and
                 // develop's in values-dev.yaml (keep develop's values above in step with it).
             }
