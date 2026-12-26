@@ -615,7 +615,7 @@ export function A2CDashboard({
                       {PROVIDER_TYPE_ICONS[row.providerType] || <Building2 className="h-3 w-3" />}
                     </span>
                     <span
-                      className="flex-none font-semibold"
+                      className="min-w-0 truncate font-semibold"
                       style={{ color: REGISTRY_COLORS.ink }}
                       title={`${row.name} · ${row.integration}`}
                     >
@@ -868,12 +868,11 @@ export function A2CDashboard({
       {/* Source ribbon */}
       <div
         className="flex flex-none items-center gap-2 rounded-xl border px-4 py-1 text-[11px]"
-        style={{ borderColor: "var(--stat-red-border)", background: "var(--stat-red-to)", color: "var(--red-text-deep)" }}
+        style={{ borderColor: REGISTRY_COLORS.line, background: REGISTRY_COLORS.card, color: REGISTRY_COLORS.muted }}
       >
         <CircleAlert className="h-4 w-4 flex-none" />
-        <strong className="font-semibold">{tx("Sample data:")}</strong>
         <span className="min-w-0 flex-1 truncate">
-          {tx("A2C has no live feed yet. Figures come from data/a2c/*.sql — {n} farmers in Jimma, Gumbichu and Adea — and are not affected by the registry filters.", { n: formatFull(farmersEnrolled) })}
+          {tx("Counts from the A2C platform. No farmer or application details are shown.")}
           {providerFaults > 0 ? ` ${tx("{n} delivery faults across lenders.", { n: formatFull(providerFaults) })}` : ""}
         </span>
         <ExportDataButton
