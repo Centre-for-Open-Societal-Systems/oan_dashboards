@@ -9,15 +9,14 @@
 // filter values, a chart assembled from several of its own) declares an adapter
 // that translates in both directions.
 //
-// Each service caches and refreshes its own reporting views/rollups. A service with
-// a service account configured (token URL, client id and client secret) is read with
-// that account's token, and the viewer is let in by role. Without one, the BFF forwards
-// the viewer's IAM bearer token and the service decides. A deployment can also switch
-// dashboards on or off (DASHBOARDS_ENABLED, DASHBOARDS_DISABLED).
+// Each service caches and refreshes its own reporting views/rollups. Every one is read with
+// the dashboards' one service account, never the viewer's token; who may see them is decided
+// by the viewer's role (service-access.ts). A deployment can also switch dashboards on or off
+// (DASHBOARDS_ENABLED, DASHBOARDS_DISABLED).
 import type { ChartFilters } from '@/lib/chart-queries'
 import { a2cAdapter } from './a2c-service'
 import { daAdapter } from './da-service'
-import { systemLoginConfigured, systemToken, type SystemLogin } from './system-login'
+import { systemLoginConfigured, systemToken } from './system-login'
 
 type FilterName = keyof ChartFilters
 export type Rows = Record<string, unknown>[]
@@ -54,24 +53,6 @@ export interface DashboardService {
   charts: readonly string[]
   /** Translation between the dashboards and the service, when they differ. */
   adapter?: ServiceAdapter
-  /**
-   * The route, from the charts path, that answers 200 only to a viewer the service lets
-   * open its dashboard (called with the viewer's own bearer token), 401/403 otherwise.
-   * The service decides who may see it; the dashboards keep no role names of their own.
-   * Not used for a service read with a service account (see systemLogin).
-   */
-  accessRoute?: (chartsPath: string) => string
-  /**
-   * A service account to read the service with instead of the viewer's token. Used when
-   * its token URL, client id and client secret are all set; otherwise the viewer's token
-   * is forwarded. The service then cannot tell viewers apart, so access is decided here
-   * instead of accessRoute: a viewer needs one of the roles listed (comma-separated) in
-   * viewerRolesEnv: "role" for a realm role, "client:role" for a client role.
-   */
-  systemLogin?: SystemLogin
-  viewerRolesEnv?: string
-  /** The service accepts only its service account, never a viewer's token: not offered without one. */
-  systemOnly?: boolean
 }
 
 
@@ -94,16 +75,6 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'a2cFilterProviders', 'a2cFilterLocations',
     ],
     adapter: a2cAdapter,
-    // A chart route: it answers 200 to anyone while A2C's charts are public, and 401/403 to a
-    // viewer without the role once the service puts them under auth.
-    accessRoute: chartsPath => `${chartsPath}/a2cFilterProviders`,
-    systemLogin: {
-      tokenUrlEnv: 'A2C_DASHBOARD_TOKEN_URL',
-      clientIdEnv: 'A2C_DASHBOARD_CLIENT_ID',
-      clientSecretEnv: 'A2C_DASHBOARD_CLIENT_SECRET',
-      sharedFallback: true,
-    },
-    viewerRolesEnv: 'A2C_DASHBOARD_VIEWER_ROLES',
   },
   {
     // Grievance redress, served by the grievance service from rollups it
@@ -119,19 +90,9 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'grvSlaRisk', 'grvPendingDuplicates', 'grvOldestOpen',
       'grvFilterRegions', 'grvFilterCategories',
     ],
-    // Its chart route needs the Grievance report permission on the viewer's token.
-    accessRoute: chartsPath => `${chartsPath}?charts=grvFilterRegions`,
-    systemLogin: {
-      tokenUrlEnv: 'GRIEVANCE_DASHBOARD_TOKEN_URL',
-      clientIdEnv: 'GRIEVANCE_DASHBOARD_CLIENT_ID',
-      clientSecretEnv: 'GRIEVANCE_DASHBOARD_CLIENT_SECRET',
-      sharedFallback: true,
-    },
-    viewerRolesEnv: 'GRIEVANCE_DASHBOARD_VIEWER_ROLES',
   },
   {
-    // DA field visits, from the DA services' visits feed. Its chart API accepts only a
-    // service account with charts:read, so it is read as a system, never per viewer.
+    // DA field visits, from the DA services' visits feed (service account role charts:read).
     id: 'da',
     urlEnv: 'DA_DASHBOARD_API_URL',
     pathEnv: 'DA_DASHBOARD_API_CHARTS_PATH',
@@ -143,18 +104,10 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'daFilterLocations',
     ],
     adapter: daAdapter,
-    systemLogin: {
-      tokenUrlEnv: 'DA_DASHBOARD_TOKEN_URL',
-      clientIdEnv: 'DA_DASHBOARD_CLIENT_ID',
-      clientSecretEnv: 'DA_DASHBOARD_CLIENT_SECRET',
-      sharedFallback: true,
-    },
-    viewerRolesEnv: 'DA_DASHBOARD_VIEWER_ROLES',
-    systemOnly: true,
   },
   {
-    // The farmer registry's dashboard API (reporting views, refreshed on a schedule). Like
-    // DA it accepts only a service account with charts:read, the registry dashboard's own.
+    // The farmer registry's dashboard API (reporting views, refreshed on a schedule;
+    // service account role charts:read).
     id: 'farmer-registry',
     urlEnv: 'FARMER_REGISTRY_DASHBOARD_API_URL',
     filters: ['region', 'zone', 'woreda', 'kebele', 'recordState'],
@@ -164,14 +117,6 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'landTenureSplit', 'registryTrendByMonth', 'registryCoverage', 'farmersByRecordState',
       'farmersByImportStatus', 'farmersByPsnpStatus',
     ],
-    systemLogin: {
-      tokenUrlEnv: 'FARMER_REGISTRY_DASHBOARD_TOKEN_URL',
-      clientIdEnv: 'FARMER_REGISTRY_DASHBOARD_CLIENT_ID',
-      clientSecretEnv: 'FARMER_REGISTRY_DASHBOARD_CLIENT_SECRET',
-      sharedFallback: true,
-    },
-    viewerRolesEnv: 'FARMER_REGISTRY_DASHBOARD_VIEWER_ROLES',
-    systemOnly: true,
   },
   {
     // The crop sown registry's dashboard API, read like the farmer registry's.
@@ -183,14 +128,6 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'cropTopWoredas', 'cropLandTenureSplit', 'cropBySeason', 'cropTrendByMonth', 'cropByStatus', 'cropByLifecycleStage',
       'cropByRecordState', 'cropPlannedVsActual', 'cropProductivity', 'cropForecast',
     ],
-    systemLogin: {
-      tokenUrlEnv: 'CROPSOWN_REGISTRY_DASHBOARD_TOKEN_URL',
-      clientIdEnv: 'CROPSOWN_REGISTRY_DASHBOARD_CLIENT_ID',
-      clientSecretEnv: 'CROPSOWN_REGISTRY_DASHBOARD_CLIENT_SECRET',
-      sharedFallback: true,
-    },
-    viewerRolesEnv: 'CROPSOWN_REGISTRY_DASHBOARD_VIEWER_ROLES',
-    systemOnly: true,
   },
   {
     // The livestock registry's dashboard API, read like the farmer registry's.
@@ -202,14 +139,6 @@ export const DASHBOARD_SERVICES: readonly DashboardService[] = [
       'livestockKeepersByWoreda', 'livestockKeepersByKebele', 'livestockTopWoredas', 'herdHealthSplit',
       'livestockVaccinationStatus', 'livestockBySex', 'livestockTrendByMonth', 'livestockByState', 'livestockByRecordState',
     ],
-    systemLogin: {
-      tokenUrlEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_TOKEN_URL',
-      clientIdEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_ID',
-      clientSecretEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_CLIENT_SECRET',
-      sharedFallback: true,
-    },
-    viewerRolesEnv: 'LIVESTOCK_REGISTRY_DASHBOARD_VIEWER_ROLES',
-    systemOnly: true,
   },
 ]
 
@@ -230,11 +159,6 @@ export function dashboardEnabled(id: string): boolean {
   return (!enabled.length || enabled.includes(id)) && !idList('DASHBOARDS_DISABLED').includes(id)
 }
 
-/** Whether the service is read with its service account (all three settings present). */
-export function usesSystemLogin(service: DashboardService): service is DashboardService & { systemLogin: SystemLogin } {
-  return service.systemLogin !== undefined && systemLoginConfigured(service.systemLogin)
-}
-
 const DEFAULT_CHARTS_PATH = '/api/v1/charts'
 
 // Credentials go in headers only, are never logged, and never leave the server
@@ -245,16 +169,6 @@ function serviceHeaders(service: DashboardService, token?: string): Record<strin
   if (key) headers.apikey = key
   if (token) headers.Authorization = `Bearer ${token}`
   return headers
-}
-
-export function serviceKeyHeaders(service: DashboardService) {
-  return serviceHeaders(service)
-}
-
-/** The URL that tells whether a viewer's token may open this service's dashboard. */
-export function accessProbeUrl(service: DashboardService): string | undefined {
-  const base = serviceUrl(service)
-  return base && service.accessRoute ? `${base}${service.accessRoute(chartsPath(service))}` : undefined
 }
 
 function chartsPath(service: DashboardService): string {
@@ -301,17 +215,15 @@ function serviceParams(service: DashboardService, filters: Partial<ChartFilters>
   return params
 }
 
-/** Whether the service with this id is declared, switched on here, and has its URL (and any required service account) set. */
+/** Whether the service with this id is declared, switched on here, and has its URL and the service account set. */
 export function serviceConfigured(id: string): boolean {
   const service = DASHBOARD_SERVICES.find(s => s.id === id)
-  return service !== undefined && dashboardEnabled(id) && serviceUrl(service) !== undefined &&
-    (!service.systemOnly || usesSystemLogin(service))
+  return service !== undefined && dashboardEnabled(id) && serviceUrl(service) !== undefined && systemLoginConfigured()
 }
 
 export async function getServiceChart(
   chartName: string,
-  filters: Partial<ChartFilters>,
-  token?: string
+  filters: Partial<ChartFilters>
 ): Promise<Rows> {
   const service = serviceForChart(chartName)
   if (!service) {
@@ -322,7 +234,7 @@ export async function getServiceChart(
     throw new Error(`${service.urlEnv} is not set`)
   }
   const root = `${base}${chartsPath(service)}`
-  const headers = serviceHeaders(service, usesSystemLogin(service) ? await systemToken(service.systemLogin) : token)
+  const headers = serviceHeaders(service, await systemToken())
   const params = serviceParams(service, filters)
   const call: ServiceCall = (serviceChart, query) => fetchRows(root, serviceChart, query, headers)
   return service.adapter

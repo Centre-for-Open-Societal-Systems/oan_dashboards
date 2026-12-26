@@ -78,7 +78,7 @@ spec:
           envFrom:
             {{- with .Values.serviceKeysSecret }}
             # Gateway API keys (A2C_DASHBOARD_API_KEY, GRIEVANCE_DASHBOARD_API_KEY) and
-            # the service accounts' secrets (DA_DASHBOARD_CLIENT_SECRET, ...).
+            # DASHBOARD_CLIENT_SECRET, when no Secret of Commons' supplies it.
             # Optional, so a missing Secret never blocks a deploy.
             - secretRef:
                 name: {{ . }}
