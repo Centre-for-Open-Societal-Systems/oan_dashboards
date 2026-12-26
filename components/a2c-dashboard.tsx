@@ -108,6 +108,9 @@ const STATUS_LABELS: Record<string, string> = {
   DECLINED: "Declined",
 }
 
+/** An application is counted as APPROVED only once its loan is disbursed. */
+const APPLICATION_LABELS: Record<string, string> = { ...STATUS_LABELS, APPROVED: "Disbursed" }
+
 /** Lenders are told apart by what kind of institution they are. */
 const PROVIDER_TYPE_ICONS: Record<string, React.ReactNode> = {
   "Commercial bank": <Landmark className="h-3 w-3" />,
@@ -269,7 +272,7 @@ export function A2CDashboard({
     () =>
       (charts.a2cApplicationStatus || [])
         .map((row: any) => ({
-          name: tx(STATUS_LABELS[String(row.status)] || String(row.status)),
+          name: tx(APPLICATION_LABELS[String(row.status)] || String(row.status)),
           value: toNumber(row.applications),
           sub: formatFull(toNumber(row.applications)),
           color: APPLICATION_COLORS[String(row.status)] || BRIGHT.blue,
@@ -420,8 +423,8 @@ export function A2CDashboard({
           tint="green"
           size="lg"
           value={formatFull(loansApproved)}
-          label={tx("Loans Approved")}
-          note={tx("{pct}% approval rate", { pct: loanApprovalRate.toFixed(1) })}
+          label={tx("Loans Disbursed")}
+          note={tx("{pct}% disbursed", { pct: loanApprovalRate.toFixed(1) })}
           loading={loading}
         />
         <RegistryStat
@@ -460,7 +463,7 @@ export function A2CDashboard({
           subtitle={
             loading
               ? tx("Loading loan distribution…")
-              : tx(woredasCovered === 1 ? "Approved value by location · {n} woreda · click to drill down" : "Approved value by location · {n} woredas · click to drill down", { n: formatFull(woredasCovered) })
+              : tx(woredasCovered === 1 ? "Disbursed value by location · {n} woreda · click to drill down" : "Disbursed value by location · {n} woredas · click to drill down", { n: formatFull(woredasCovered) })
           }
           className="flex min-h-[300px] flex-col overflow-hidden @[860px]:min-h-0"
           bodyClassName="relative min-h-0 flex-1"
@@ -472,7 +475,7 @@ export function A2CDashboard({
             minHeight="100%"
             variant="registry"
             popOutTitle={tx("Loan Distribution")}
-            valueLabel={tx("ETB approved")}
+            valueLabel={tx("ETB disbursed")}
             valueFormatter={(value: number) => formatCompact(value)}
             childChartKeys={A2C_CHILD_CHARTS}
             currentFilters={filters}
@@ -520,7 +523,7 @@ export function A2CDashboard({
             className="w-full"
             segments={applicationSegments}
             centerValue={formatFull(loansApproved)}
-            centerLabel={tx("Approved")}
+            centerLabel={tx("Disbursed")}
             totalLabel={tx("Value")}
             totalValue={etb(loanValueApproved)}
           />
@@ -564,7 +567,7 @@ export function A2CDashboard({
             icon={<BadgeCheck className="h-3.5 w-3.5" />}
             iconBg={BRIGHT_SOFT.blue}
             iconColor={BRIGHT.blue}
-            label={tx("Loan approved")}
+            label={tx("Loan disbursed")}
             value={formatFull(loansApproved)}
             share={`(${share(loansApproved, consentRequests).toFixed(1)}%)`}
           />
@@ -593,7 +596,7 @@ export function A2CDashboard({
               >
                 <span>{tx("Provider")}</span>
                 <span className="text-right">{tx("Apps")}</span>
-                <span className="text-right">{tx("Appr.")}</span>
+                <span className="text-right">{tx("Disb.")}</span>
                 <span className="text-right">{tx("Value")}</span>
                 <span className="text-right">{tx("Faults")}</span>
                 <span className="text-right">{tx("Status")}</span>
@@ -682,7 +685,7 @@ export function A2CDashboard({
           icon={<TrendingUp className="h-3 w-3" />}
           iconBg={BRIGHT_SOFT.blue}
           iconColor={BRIGHT.blue}
-          title={tx("Applications & Approvals")}
+          title={tx("Applications & Disbursals")}
           subtitle={calendar === "ethiopian" ? `${tx("Loan applications lodged per month")} · ${tx("Months are Gregorian: this service can’t group by Ethiopian month yet")}` : tx("Loan applications lodged per month")}
           className="flex min-h-[220px] flex-col @[860px]:min-h-0"
           bodyClassName="min-h-0 flex-1 px-1 pb-1 pt-1"
@@ -722,7 +725,7 @@ export function A2CDashboard({
                   contentStyle={{ borderRadius: 10, border: `1px solid ${REGISTRY_COLORS.line}`, fontSize: 11 }}
                   formatter={(value: any, name: any) => [
                     formatFull(toNumber(value)),
-                    tx(name === "applications" ? "Applications" : "Approved"),
+                    tx(name === "applications" ? "Applications" : "Disbursed"),
                   ]}
                 />
                 <Area
@@ -785,7 +788,7 @@ export function A2CDashboard({
           iconBg={BRIGHT_SOFT.amber}
           iconColor={BRIGHT.amber}
           title={tx("Loan Products")}
-          subtitle={tx("{value} approved across {n} products", { value: etb(productValueTotal), n: formatFull(products.length) })}
+          subtitle={tx("{value} disbursed across {n} products", { value: etb(productValueTotal), n: formatFull(products.length) })}
           className="flex min-h-0 flex-col overflow-hidden"
           bodyClassName="grid min-h-0 flex-1 content-start gap-2 px-3 pb-2.5 pt-2"
         >
