@@ -15,11 +15,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: "Unknown chart" }, { status: 404 })
   }
   const token = accessToken(request.headers.get("cookie")) ?? ""
-  const denied = await accessRefusal(token, ids)
+  const denied = await accessRefusal(token)
   if (denied) return denied
   const filters = filtersFor(query)
   const results = await Promise.all(ids.map(async chartName => {
-    try { return [chartName, { success: true, data: await getServiceChart(chartName, filters, token), error: null }] as const }
+    try { return [chartName, { success: true, data: await getServiceChart(chartName, filters), error: null }] as const }
     catch (error) { return [chartName, { success: false, data: [], error: error instanceof Error ? error.message : "Chart unavailable" }] as const }
   }))
   const failed = results.filter(([, result]) => !result.success).length
