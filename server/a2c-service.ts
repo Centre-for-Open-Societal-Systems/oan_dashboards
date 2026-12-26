@@ -183,6 +183,20 @@ async function locationSummary(call: ServiceCall, params: Record<string, string>
   })
 }
 
+// A2C labels a lender by its TIN (`bank_code`); panels show the bank name, and
+// fall back to that label only when the name is empty.
+async function providers(call: ServiceCall, params: Record<string, string>): Promise<Rows> {
+  const rows = await call('a2cProviders', params)
+  return rows.map(row => ({ ...row, short_name: row.name || row.short_name }))
+}
+
+// Fault rows carry only that label, so the name comes from the provider list.
+async function dataShareFaults(call: ServiceCall, params: Record<string, string>): Promise<Rows> {
+  const [rows, lenders] = await Promise.all([call('a2cDataShareFaults', params), call('a2cFilterProviders', {})])
+  const names = new Map(lenders.map(row => [row.short_name, row.name] as const))
+  return rows.map(row => ({ ...row, provider: names.get(row.provider) || row.provider }))
+}
+
 /** Filter options: every resolved woreda A2C reaches, with its region and zone. */
 async function filterLocations(call: ServiceCall): Promise<Rows> {
   const geo = await geoIndex()
@@ -224,6 +238,10 @@ export const a2cAdapter: ServiceAdapter = {
     }
     const params = await serviceParams(filters, call)
     switch (chartName) {
+      case 'a2cProviders':
+        return providers(call, params)
+      case 'a2cDataShareFaults':
+        return dataShareFaults(call, params)
       case 'a2cLoansByRegion':
         return loansBy('region', call, params)
       case 'a2cLoansByZone':
