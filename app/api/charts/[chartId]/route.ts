@@ -12,10 +12,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ char
     return NextResponse.json({ success: false, error: "Unknown chart" }, { status: 404 })
   }
   const token = accessToken(request.headers.get("cookie")) ?? ""
-  const denied = await accessRefusal(token, [chartId])
+  const denied = await accessRefusal(token)
   if (denied) return denied
   try {
-    const data = await getServiceChart(chartId, filtersFor(new URL(request.url).searchParams), token)
+    const data = await getServiceChart(chartId, filtersFor(new URL(request.url).searchParams))
     return NextResponse.json({ chartName: chartId, success: true, data, error: null })
   } catch (error) {
     return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Chart unavailable" }, { status: 502 })
